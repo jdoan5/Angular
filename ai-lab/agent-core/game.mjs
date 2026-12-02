@@ -301,7 +301,11 @@ function words(s) {
 //   are made of nothing else. Aliases likewise: "is it about the civics
 //   test?" names US Citizenship. The host prompt only sends names here; this
 //   stoplist is the backstop for single words, not a question detector.
-const GENERIC_WORDS = new Set([
+//
+// Exported for Catalog Watch (agent-core/catalog-watch.mjs), which reports
+// every title word that names an app alone and is in neither this list nor
+// NAME_WORDS below, so each new app's title gets a decision.
+export const GENERIC_WORDS = new Set([
   'english', 'learn', 'budget', 'coach', 'classic', 'medical', 'refill', 'family',
   'questions', 'prep', 'applications', 'job', 'live', 'scores', 'drop', 'alerts',
   'home', 'inventory', 'bills', 'invoices', 'explained', 'rings', 'trail', 'price',
@@ -310,9 +314,33 @@ const GENERIC_WORDS = new Set([
   'pdf', 'study', 'stand', 'clean', 'sheet',
 ]);
 
+// Title words John keeps as names on purpose: each one alone is a guess of
+// its app. It changes nothing in matchGuess (any title word outside
+// GENERIC_WORDS is a name); it records that the choice was made, so Catalog
+// Watch can tell a decided word from a new one. Seeded 2026-12-02 with every
+// word already played as a name: the invented names, which the tests guess
+// alone ("VietFix", "Toehold", "Stderr", "Moonshield"), and "snake", kept
+// despite "is it a snake game?" (see above). "salon" and "turns" are left
+// out until John decides them.
+export const NAME_WORDS = new Set([
+  'vietfix', 'homefolio', 'toehold', 'cosmic', 'cadets', 'tabwise', '503020', 'lcd',
+  'snake', 'stderr', 'moonshield',
+]);
+
 // Glue: a run of title words may not start or end on one, so "Three in a Row
 // Duel" yields "three in a row" but never "in a" or "a row".
 const GLUE_WORDS = new Set(['a', 'an', 'and', 'the', 'in', 'of', 'for', 'to', 'on', 'or', 'at', 'by', 'with']);
+
+/** True when one title word names its app on its own in matchGuess. */
+const namesAlone = (w) => !GLUE_WORDS.has(w) && w.length >= 3 && !GENERIC_WORDS.has(w);
+
+/** The title words matchGuess reads as this app's name on their own ("is it
+ *  a salon app?" spends the guess on Salon Turns), lower-cased as players'
+ *  words are. One rule with namePhrases below, so Catalog Watch checks what
+ *  the game really does. */
+export function titleNameWords(name) {
+  return [...new Set(String(name ?? '').split(':').flatMap((segment) => words(segment)).filter(namesAlone))];
+}
 
 /** Every word sequence that names this app: the full title, each colon
  *  segment, each run of 2+ title words, each distinctive single word, and its
@@ -327,7 +355,7 @@ function namePhrases(app) {
       for (let j = i + 1; j < w.length; j++) {
         if (!GLUE_WORDS.has(w[j])) phrases.push(w.slice(i, j + 1));
       }
-      if (w[i].length >= 3 && !GENERIC_WORDS.has(w[i])) phrases.push([w[i]]);
+      if (namesAlone(w[i])) phrases.push([w[i]]);
     }
   }
   for (const alias of ALIASES[app.appId] ?? []) phrases.push(words(alias.name));

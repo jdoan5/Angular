@@ -2,7 +2,7 @@
 // endpoints — no auth, no scraping — so the agent works with live App Store
 // data while the only secret in the system stays the Gemini API key.
 
-const DEVELOPER_ID = '6771974020'; // John Doan's App Store developer id
+export const DEVELOPER_ID = '6771974020'; // John Doan's App Store developer id
 
 // Storefronts and sort orders the review tools will fetch. Checked here, not
 // only in the schema enum: the model can send anything, and a public endpoint

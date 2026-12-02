@@ -75,7 +75,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Offline suites (API guards, agent loop, missions, radar, tour and trap logic)
+      - name: Offline suites (API guards, agent loop, missions, radar, tour, trap and Catalog Watch logic)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run test:offline
         env:

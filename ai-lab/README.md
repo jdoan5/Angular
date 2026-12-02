@@ -392,7 +392,7 @@ for the model, and the live checks only GET public URLs (iTunes, App Store
 feeds, mzstatic screenshots, the Review Radar snapshot on GitHub).
 
 ```bash
-npm run test:offline   # no network: API guards, agent loop, missions, radar, tour and trap logic
+npm run test:offline   # no network: API guards, agent loop, missions, radar, tour, trap and Catalog Watch logic
 npm run test:game      # the Guess My App leak audit over the live catalog
 npm run test:live      # live checks (GET only): catalog, review feeds, snapshot, screenshots
 npm run test:server    # all three; each runs even if an earlier one failed, and it fails if any did
@@ -412,6 +412,55 @@ build, `npm run trap:check` (the Ran and Lied gate), and a report-only
 `npm run tour:check`. The tour check reads the live catalog, so each new
 release turns it red until that app's tour is reviewed: a to-do rather than a
 code failure, which is why it doesn't fail the run.
+
+## Catalog Watch
+
+I ship a new iOS app every week or two, and in November 2026 the lab fell five
+weeks behind the catalog with nothing saying so. `npm run catalog:watch`
+compares the live catalog with everything written by hand about it, with no
+key and GET requests only (`agent-core/catalog-watch.mjs`):
+
+- **Notes:** every listed app has an appNote in `agent-core/tools.mjs`, and
+  every appNote's app is still listed.
+- **Description stamps:** `agent-core/catalog-watch.json` records, per app,
+  the version and a hash of the description its appNote was checked against.
+  A new hash means "re-read this note against the new description".
+- **Platform claims** the listing can settle: an iPad-only app whose note
+  doesn't say so, a note calling an iOS app a Mac app, or a Mac-only app
+  whose note puts it on iPhone or iPad.
+- **Screenshot Tour:** every app left out has a known reason (hidden, not an
+  iOS app, iPad-only); every toured app and every starter chip has a reviewed
+  tour for its current screenshots, and each one that doesn't says whether
+  `--carry` fixes it (no model call) or it needs a live `--only=<id>` run.
+- **Guess My App:** every title word the game reads as a name is in
+  `GENERIC_WORDS` or `NAME_WORDS` (`agent-core/game.mjs`), so a new app's
+  title gets a decision.
+- **Review Radar:** a published snapshot 3 or more days old means the
+  Databricks workspace is asleep: sign in, run review-radar-daily, then the
+  gold-snapshot workflow.
+
+It exits 0 when clean, 1 with drift, and 2 when a check could not run (an
+outage is never read as drift or as clean); `--json` prints the same report
+as JSON. After re-reading an app's note against its listing, record that:
+
+```bash
+npm run catalog:watch -- --stamp 6818628510[,<id>]   # those apps (only the catalog lookup)
+npm run catalog:watch -- --stamp-all                 # every app with an appNote
+```
+
+A stamp is all or nothing: an id not in the catalog, or an app without an
+appNote yet, writes nothing and exits 2.
+
+`.github/workflows/catalog-watch.yml` runs it daily at 15:00 UTC (after the
+gold snapshot) with `--sync-issue`, keeping one issue labelled `catalog-watch`
+in step: opened on drift, its checklist rewritten only when it changes (no
+comments), closed with one comment once clean, and left alone when a check
+could not run. The checklist names each app, its id and the command or file
+that fixes it, and never quotes listing text. The run is green whenever the
+issue was synced, drift or not. `--sync-issue --dry-run` makes GET calls only
+and prints the writes it would make. GitHub turns off scheduled workflows in
+a public repo after 60 days without a commit, so a quiet stretch needs a
+commit or a re-enable from the Actions tab.
 
 ## Deploy
 

@@ -18,7 +18,9 @@
     "test:traps": "node --test agent-core/traps.test.mjs",
     "trap:check": "node scripts/trap-snapshot.mjs --check",
     "trap:preview": "node scripts/trap-preview.mjs",
-    "test:offline": "node --test --test-skip-pattern='^live:' agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs agent-core/traps.test.mjs brand/stage-copy.test.mjs src/app/components/agent-chat/links.test.mjs",
+    "test:catalog": "node --test agent-core/catalog-watch.test.mjs",
+    "catalog:watch": "node scripts/catalog-watch.mjs",
+    "test:offline": "node --test --test-skip-pattern='^live:' agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs agent-core/traps.test.mjs agent-core/catalog-watch.test.mjs brand/stage-copy.test.mjs src/app/components/agent-chat/links.test.mjs",
     "test:live": "node --test --test-name-pattern='^live:' agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs agent-core/traps.test.mjs",
     "test:server": "npm run test:offline; a=$?; npm run test:game; b=$?; npm run test:live; c=$?; exit $((a | b | c))"
   },

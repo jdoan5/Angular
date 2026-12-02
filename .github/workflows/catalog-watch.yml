@@ -1,0 +1,79 @@
+name: catalog-watch
+
+# Catalog Watch: once a day, is the AI Lab behind John's App Store catalog?
+# He ships a new iOS app every week or two, and in November 2026 the lab fell
+# five weeks behind with nothing saying so (three apps without notes, 14
+# reviewed tours orphaned by updates, title words nobody classified). This
+# compares the live catalog with the hand-written notes, description stamps,
+# tours, Guess My App word lists and the Review Radar snapshot
+# (ai-lab/agent-core/catalog-watch.mjs), and keeps ONE issue labelled
+# catalog-watch in step with what it finds:
+#   - drift and no open issue: open one (its one notification to John)
+#   - drift and an open issue: rewrite its list only when the list changed
+#     (an edit notifies nobody; no comments)
+#   - clean: close the open issue with one short comment
+#   - a check that could not run (an iTunes or GitHub outage): touch nothing
+#     and fail the run, since an outage is neither drift nor clean
+# The issue is the signal, so a run that synced is green, drift or not, and
+# no push ever turns red because an app shipped.
+#
+# No secrets: nothing here calls Gemini or Databricks. It only GETs public
+# iTunes, mzstatic and raw.githubusercontent.com URLs, and its only write
+# access is this job's GITHUB_TOKEN with issues: write.
+#
+# Scheduled runs stop after 60 days without a commit to the repository
+# (GitHub's rule for public repos); re-enable it from the Actions tab.
+
+on:
+  schedule:
+    - cron: "0 15 * * *" # daily 15:00 UTC, after the 13:30 UTC gold snapshot refresh
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+# One run at a time, and a queued one waits rather than cancelling: two runs
+# that both saw "no open issue" would open two.
+concurrency:
+  group: catalog-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai-lab
+    steps:
+      # This is the one job in the repo whose token can write. Nothing here
+      # pushes or fetches after checkout, so the token is not left in
+      # .git/config for the install below to find.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          # The oldest runtime the code ships on, as in ai-lab-tests.yml.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ai-lab/package-lock.json
+
+      # No install scripts: the watch loads plain ESM, and the packages that
+      # have one (esbuild, protobufjs, @google/genai, native build helpers)
+      # need none of it here. Fewer third-party scripts on a runner whose
+      # token has issues: write.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      # Prints the full report to the log, then syncs the issue. Exit 0 when
+      # synced (drift or clean); exit 2 when a check could not run (issue
+      # untouched) or a GitHub call failed (the log names any write that went
+      # through first). GITHUB_REPOSITORY, GITHUB_API_URL and the run link
+      # come from the runner.
+      - name: Check the catalog and sync the catalog-watch issue
+        run: npm run catalog:watch -- --sync-issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
