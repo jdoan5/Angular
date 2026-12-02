@@ -40,6 +40,11 @@ import {
   generateTour, listTourApps, tourApp, carryForward, fetchShot, imageDigest, readSnapshotFile, SNAPSHOT_FILE,
 } from '../agent-core/tours.mjs';
 import { hasCredentials } from '../agent-core/client.mjs';
+import { useFreshLookups } from '../agent-core/tools.mjs';
+
+// Key tours to the listing Apple has now: a stale edge copy would file a new
+// tour under the version before, which the site and Catalog Watch reject.
+useFreshLookups();
 
 // Between live tours, so several image calls are spread out instead of
 // landing in one burst on a free-tier per-minute quota. Sequential for the

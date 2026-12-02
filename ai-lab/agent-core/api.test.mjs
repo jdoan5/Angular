@@ -18,7 +18,7 @@ import { seal, unseal } from './game.mjs';
 import {
   tourKey, selectShots, _setCatalogForTests, _setFetcherForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
-import { getDeveloperProfile, listMyApps, getAppDetails, isIPadOnly } from './tools.mjs';
+import { getDeveloperProfile, listMyApps, getAppDetails, isIPadOnly, getJSON, useFreshLookups } from './tools.mjs';
 
 // Read lazily by client.mjs, so clearing them here is early enough.
 for (const k of ['GEMINI_API_KEY', 'GEMINI_AUTH', 'GEMINI_VERTEX', 'GOOGLE_CLOUD_PROJECT']) {
@@ -789,4 +789,27 @@ test('tools: list_my_apps puts the newest release first; get_app_details flags a
   assert.equal((await getAppDetails({ appId: 13 })).iPadOnly, true);
   assert.equal((await getAppDetails({ appId: 11 })).iPadOnly, false);
   assert.ok(urls.every((u) => u.startsWith('https://itunes.apple.com/lookup?')), 'only the stub was asked');
+});
+
+test('useFreshLookups adds a throwaway parameter to App Store lookups only, and is off by default', async (t) => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    seen.push(String(url));
+    return new Response('{"results":[]}', { headers: { 'content-type': 'application/json' } });
+  };
+  t.after(() => { globalThis.fetch = real; useFreshLookups(false); });
+  const lookup = 'https://itunes.apple.com/lookup?id=1&country=us';
+  const other = 'https://raw.githubusercontent.com/jdoan5/Angular/main/review-radar/public/gold_snapshot.json';
+  await getJSON(lookup);
+  await getJSON(other);
+  useFreshLookups();
+  await getJSON(lookup);
+  await getJSON(lookup);
+  await getJSON(other);
+  assert.equal(seen[0], lookup, "off by default: the site keeps Apple's edge cache");
+  assert.equal(seen[1], other);
+  assert.match(seen[2], /^https:\/\/itunes\.apple\.com\/lookup\?id=1&country=us&_=\d+\.\d+$/);
+  assert.notEqual(seen[2], seen[3], 'every fresh lookup is a new URL');
+  assert.equal(seen[4], other, 'only App Store lookups');
 });

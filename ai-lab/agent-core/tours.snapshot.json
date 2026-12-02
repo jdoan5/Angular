@@ -1829,8 +1829,8 @@
     "tour": {
       "appId": 6796511772,
       "name": "VietFix English",
-      "version": "1.4",
-      "tourKey": "6796511772:1.4:912c333650e2",
+      "version": "1.5",
+      "tourKey": "6796511772:1.5:912c333650e2",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/06/94/54069433-8f0e-655c-b064-f9da4db0ed26/01-vocab.png/600x1300bb.jpg"
@@ -1855,43 +1855,43 @@
         {
           "shot": 0,
           "box_2d": [
-            222,
-            45,
-            915,
-            954
+            224,
+            46,
+            911,
+            953
           ],
-          "label": "Vocabulary Topics List",
-          "quote": "Practical topics: greetings, family, food, work, shopping, health, travel, study, numbers and prices, time and dates, asking for help"
+          "label": "Vocabulary Topics",
+          "quote": "35 practical topics, from greetings and groceries to renting a home, the DMV, the pharmacy, taxes, your child's school, job interviews, the nail salon and Tet"
         },
         {
           "shot": 1,
           "box_2d": [
-            181,
-            45,
-            283,
-            954
+            343,
+            46,
+            911,
+            953
           ],
-          "label": "Mixed Practice Card",
+          "label": "Practice Topics",
           "quote": "Fill-in-the-blank quizzes with an explanation for every question"
         },
         {
           "shot": 2,
           "box_2d": [
-            222,
-            45,
-            829,
-            954
+            224,
+            46,
+            830,
+            953
           ],
-          "label": "Grammar Topics List",
-          "quote": "12 topics, beginner to intermediate"
+          "label": "Grammar Topics",
+          "quote": "23 topics, beginner to intermediate"
         },
         {
           "shot": 2,
           "box_2d": [
-            915,
+            916,
             230,
             978,
-            423
+            422
           ],
           "label": "Grammar Tab",
           "quote": "GRAMMAR EXPLAINED IN VIETNAMESE"
@@ -1899,47 +1899,42 @@
         {
           "shot": 3,
           "box_2d": [
-            181,
-            45,
-            274,
-            954
+            336,
+            46,
+            911,
+            953
           ],
-          "label": "Common Mistakes Intro Card",
-          "quote": "VietFix English is built to catch exactly those mistakes and explain, in Vietnamese, why they happen"
+          "label": "Common Mistakes List",
+          "quote": "137 mistakes Vietnamese speakers really make, grouped: verb tenses, articles, plurals and uncountable nouns, word-for-word translation, everyday verbs, prepositions, adverbs, -ing or to, joining sentences, politeness, confusing word pairs, pronunciation"
         },
         {
           "shot": 3,
           "box_2d": [
-            336,
-            45,
-            915,
-            954
+            916,
+            578,
+            978,
+            770
           ],
-          "label": "Mistake Categories List",
-          "quote": "60 mistakes Vietnamese speakers really make, grouped: verb tenses, missing articles, plurals, word-for-word translation, prepositions, confusing word pairs, final sounds"
+          "label": "Mistakes Tab",
+          "quote": "COMMON MISTAKES — THE HEART OF THE APP"
         }
       ],
       "dropped": {
         "count": 2,
         "reasons": {
-          "quote too short": 2
+          "removed in review": 2
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 4103,
-      "promptTokenCount": 5946,
+      "ms": 5438,
+      "promptTokenCount": 6109,
       "imageTokens": 4312,
-      "candidatesTokenCount": 595,
+      "candidatesTokenCount": 606,
       "thoughtsTokenCount": 0,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6796511772:1.2:a3bfdeedd414",
-        "version": "1.2",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6826496795": {

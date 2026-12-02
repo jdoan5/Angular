@@ -26,6 +26,11 @@
 
 import { runWatch, formatReport, exitCodeFor, stampApps } from '../agent-core/catalog-watch.mjs';
 import { syncIssue, issueBody } from '../agent-core/catalog-issue.mjs';
+import { useFreshLookups } from '../agent-core/tools.mjs';
+
+// Compare with what Apple has now, not whatever edge cache answers first: a
+// stamp or a verdict taken from a stale copy disagrees with the next run.
+useFreshLookups();
 
 const USAGE = 'usage: node scripts/catalog-watch.mjs [--json | --stamp <id>[,<id>] | --stamp-all | --sync-issue [--dry-run]]';
 

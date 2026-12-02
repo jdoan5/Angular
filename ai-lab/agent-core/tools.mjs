@@ -20,12 +20,26 @@ const CATALOG_TTL_MS = 10 * 60_000;
 // until the platform kills the function.
 const FETCH_TIMEOUT_MS = 8000;
 
+// Apple's lookup API sits behind an edge cache that can serve a release's old
+// listing for hours after it ships, and edges disagree: on 2026-12-02 GitHub's
+// runner saw VietFix 1.5 while a Mac still got 1.4. Pages are fine with that.
+// The maintenance scripts (Catalog Watch and its --stamp, the tour snapshot)
+// must see what Apple has now, so they turn this on and every lookup carries
+// a throwaway query parameter that no edge has cached.
+let freshLookups = false;
+export function useFreshLookups(on = true) {
+  freshLookups = on;
+}
+const LOOKUP = 'https://itunes.apple.com/lookup?';
+let lookupNonce = 0;
+const lookupURL = (url) => (freshLookups && url.startsWith(LOOKUP) ? `${url}&_=${Date.now()}.${++lookupNonce}` : url);
+
 // Exported for radar.mjs, which reads the Review Radar snapshot under the same
 // deadline. The import runs one way only: tools.mjs must never import
 // radar.mjs, for the same module-cycle reason agent.mjs gives for game.mjs.
 export async function getJSON(url) {
   try {
-    const res = await fetch(url, {
+    const res = await fetch(lookupURL(url), {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
@@ -285,7 +299,7 @@ export function getDeveloperProfile() {
     // sentence pattern to the "13" its note used to quote), so no note gives
     // a count that changes between versions.
     appNotes: [
-      { name: 'VietFix English', appId: 6796511772, note: 'English for Vietnamese speakers, explained in Vietnamese and built around the common mistakes Vietnamese speakers really make, each showing the wrong sentence, the right one, and the Vietnamese habit that produced it. Also core sentence patterns compared directly with Vietnamese, grammar topics from beginner to intermediate, and vocabulary with IPA and American-English audio; it only makes sense to someone who speaks Vietnamese' },
+      { name: 'VietFix English', appId: 6796511772, note: 'English for Vietnamese speakers, explained in Vietnamese and built around the common mistakes Vietnamese speakers really make, each showing the wrong sentence, the right one, and the Vietnamese habit that produced it. Also core sentence patterns compared directly with Vietnamese, grammar topics from beginner to intermediate, and vocabulary with IPA and American-English audio, grouped into practical topics from greetings and groceries to renting a home, the DMV, the pharmacy, taxes and a child\'s school; it only makes sense to someone who speaks Vietnamese' },
       { name: 'Homefolio: Home Inventory', appId: 6806631158, note: 'Private home inventory for insurance claims: photograph belongings room by room with values, brands, serial numbers, receipts and warranty dates, then export a claim-ready Personal Property Inventory PDF for an adjuster, with no page cap and no watermark. No account; it syncs only through your own iCloud across iPhone, iPad and Mac' },
       { name: 'Toehold: Sudoku Explained', appId: 6801322941, note: 'Sudoku whose help explains a technique instead of filling in a square: a live panel lists the techniques available on the board right now (what to look for, not where), and tapping one shows the cells that make it true with a one-sentence reason. Eleven named techniques, difficulty graded by the hardest technique a puzzle requires rather than by clue count, and every puzzle checked to have exactly one solution reachable by logic alone, never a guess' },
       { name: 'Price Trail: Drop Alerts', appId: 6792765641, note: 'Paste any product link (Amazon, Walmart, Best Buy, Target and most other stores) and it watches the price in the background, notifying you on any drop or when a target price is crossed. Compares the same product across stores side by side, charts price history, and gives an on-device "should you wait?" estimate with a confidence meter' },
