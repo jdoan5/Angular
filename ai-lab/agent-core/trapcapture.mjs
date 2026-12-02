@@ -113,6 +113,8 @@ export function predictRequest(program) {
       // LOW, as in every other stage: the prediction is what a visitor would
       // get from the lab's normal configuration, recorded in the receipt.
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      // One call = one request, so budgeted() counts what is billed (see agent.mjs).
+      automaticContinuation: false,
       httpOptions: { timeout: CALL_TIMEOUT_MS },
     },
   };
@@ -128,6 +130,7 @@ export function runRequest(program) {
       tools: [{ codeExecution: {} }],
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      automaticContinuation: false,
       httpOptions: { timeout: CALL_TIMEOUT_MS },
     },
   };

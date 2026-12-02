@@ -167,6 +167,11 @@ export async function runAgentStream(agentId, history, message, emit, signal, co
         // thinking cheap. No includeThoughts — thought text must never be
         // streamed to the visitor.
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        // @google/genai 2.26+ follows a continuation token on its own by
+        // default: one call could become several billed requests (past
+        // MAX_OUTPUT_TOKENS) and a resumed stream could repeat text the
+        // visitor already saw. Off keeps one call = one request.
+        automaticContinuation: false,
         ...(signal ? { abortSignal: signal } : {}),
       },
     });

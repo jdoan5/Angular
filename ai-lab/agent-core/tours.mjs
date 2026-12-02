@@ -902,6 +902,8 @@ export async function generateTour(
     // thinkingLevel, not thinkingBudget (Gemini 3.5 rejects the budget; see
     // agent.mjs). No includeThoughts: thought text never reaches a visitor.
     thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    // One call = one billed request (see agent.mjs).
+    automaticContinuation: false,
   };
   const receipt = {
     model: MODEL, ms: 0, promptTokenCount: 0, imageTokens: 0, candidatesTokenCount: 0,

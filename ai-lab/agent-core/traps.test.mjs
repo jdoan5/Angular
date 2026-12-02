@@ -475,6 +475,7 @@ test('capture: prediction first with NO tools, then one code-execution run; both
   assert.equal(r.config.responseSchema, undefined);
   for (const c of [p, r]) {
     assert.deepEqual(c.config.httpOptions, { timeout: CALL_TIMEOUT_MS }, 'a timeout and no retryOptions');
+    assert.equal(c.config.automaticContinuation, false, 'one call = one request, so budgeted() counts what is billed');
     assert.match(c.contents[0].parts[0].text, /add_tag\("later"\)/);
   }
   assert.equal(predictRequest(sticky.program).config.tools, undefined);

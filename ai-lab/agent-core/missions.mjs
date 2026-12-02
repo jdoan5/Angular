@@ -290,6 +290,8 @@ export async function generateMission({ skill, tier }, signal) {
         // validator and its one corrective retry still guard the math.
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        // One call = one billed request (see agent.mjs).
+        automaticContinuation: false,
         ...(signal ? { abortSignal: signal } : {}),
       },
     });

@@ -467,6 +467,7 @@ test('generation config caps output and sets a thinking level (no budget, no tho
   const { config } = ai.requests[0];
   assert.equal(config.maxOutputTokens, 4096);
   assert.deepEqual(config.thinkingConfig, { thinkingLevel: 'LOW' });
+  assert.equal(config.automaticContinuation, false, 'one call = one billed request, no resumed stream');
 });
 
 test('contents past ~150k chars stops the loop before another model call', async (t) => {

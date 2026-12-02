@@ -451,6 +451,7 @@ test('generateTour: parts, per-part HIGH resolution, schema and config', async (
   assert.equal(config.temperature, 0.3);
   assert.equal(config.maxOutputTokens, 4096);
   assert.deepEqual(config.thinkingConfig, { thinkingLevel: 'LOW' });
+  assert.equal(config.automaticContinuation, false, 'one call = one billed request');
   assert.ok(config.abortSignal instanceof AbortSignal, 'every call carries its timeout, even with no visitor signal');
   assert.equal(config.systemInstruction, systemInstruction('Toehold: Sudoku Explained', 4));
   assert.deepEqual(buildContents([jpeg(), jpeg(), jpeg()], 'x')[0].parts.at(-1), { text: 'STORE DESCRIPTION (quote only from this):\nx' });
