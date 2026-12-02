@@ -42,6 +42,7 @@ const SNAKE = 6773937059;
 const STREAK = 6784836738;   // in HIDDEN_APPS
 const SALON = 6818628510;
 const NEWAPP = 6900000001;
+const QUOKKA = 6900000002;
 const GONE = 6900000002;
 
 const shotUrl = (id, name, size = '392x696bb.jpg') =>
@@ -396,18 +397,27 @@ test('starters that cannot be read are an error', async () => {
 
 // ------------------------------------------------------------------ (e) guess
 
-test('title words Guess My App reads as names, in neither list, are to classify: "salon" and "turns" today', async () => {
-  const apps = [...BASE, salon()];
-  const r = await watch({ apps, notes: [...NOTES, noteOf(apps[4], 'An iPad-only salon tool')] });
+test('title words Guess My App reads as names, in neither list, are to classify', async () => {
+  const apps = [...BASE, listing(QUOKKA, 'Quokka Ledger')];
+  const r = await watch({ apps, notes: [...NOTES, noteOf(apps[4], 'A ledger app')] });
   assert.deepEqual(about(r, 'guess').map((f) => [f.appId, f.item]), [
-    [SALON, 'classify title word "salon"'],
-    [SALON, 'classify title word "turns"'],
+    [QUOKKA, 'classify title word "ledger"'],
+    [QUOKKA, 'classify title word "quokka"'],
   ]);
   const [f] = about(r, 'guess');
   assert.match(f.fix, /GENERIC_WORDS.*NAME_WORDS.*agent-core\/game\.mjs|agent-core\/game\.mjs.*GENERIC_WORDS.*NAME_WORDS/);
-  // Not decided here: John's call.
-  assert.ok(!NAME_WORDS.has('salon') && !GENERIC_WORDS.has('salon'));
-  assert.ok(!NAME_WORDS.has('turns') && !GENERIC_WORDS.has('turns'));
+});
+
+test('"salon" and "turns" are decided (generic, John 2026-12-02), so Salon Turns has nothing to classify', async () => {
+  const apps = [...BASE, salon()];
+  const r = await watch({ apps, notes: [...NOTES, noteOf(apps[4], 'An iPad-only salon tool')] });
+  assert.deepEqual(about(r, 'guess'), []);
+  assert.ok(GENERIC_WORDS.has('salon') && GENERIC_WORDS.has('turns'));
+  assert.deepEqual(titleNameWords('Salon Turns'), []);
+  // The full name is still a guess; a question about salons is not.
+  const pool = [{ appId: SALON, name: 'Salon Turns' }, { appId: 2, name: 'LCD Classic Snake' }];
+  assert.deepEqual(matchGuess('is it Salon Turns?', pool), [SALON]);
+  assert.deepEqual(matchGuess('is it a salon app?', pool), []);
 });
 
 test('NAME_WORDS and GENERIC_WORDS never overlap, and titleNameWords is what matchGuess plays', () => {
@@ -591,9 +601,9 @@ const opened = (number, body = 'old', extra = {}) => ({ number, title: ISSUE_TIT
 const writes = (gh) => gh.state.requests.filter((r) => r.method !== 'GET');
 const RUN = 'https://github.com/o/r/actions/runs/123';
 
-/** A drift report from the fixtures: Salon Turns' two words to classify. */
+/** A drift report from the fixtures: Quokka Ledger's two title words to classify. */
 async function driftReport(extraApps = []) {
-  const apps = [...BASE, salon(), ...extraApps];
+  const apps = [...BASE, salon(), listing(QUOKKA, 'Quokka Ledger'), ...extraApps];
   return watch({ apps, notes: apps.map((a) => noteOf(a, 'An iPad-only app on iPad')).map((n) => (n.appId === SALON ? n : { ...n, note: 'on iPhone and iPad' })), stamps: stampsOf(apps) });
 }
 const clean = () => watch();
@@ -619,8 +629,8 @@ test('sync: drift and no open issue creates the label, then one labelled issue',
     assert.equal(issue.title, ISSUE_TITLE);
     assert.deepEqual(issue.labels, [{ name: LABEL }]);
     assert.match(issue.body, /### Guess My App title words/);
-    assert.match(issue.body, /- \[ \] \*\*Salon Turns\*\* \(6818628510\): classify title word "salon"/);
-    assert.match(issue.body, /  Fix: in `agent-core\/game\.mjs`, add "salon" to GENERIC_WORDS/);
+    assert.match(issue.body, /- \[ \] \*\*Quokka Ledger\*\* \(6900000002\): classify title word "ledger"/);
+    assert.match(issue.body, /  Fix: in `agent-core\/game\.mjs`, add "ledger" to GENERIC_WORDS/);
     assert.match(issue.body, /List last changed 2026-12-02 by \[this run\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/123\)/);
     assert.doesNotMatch(issue.body, /Streak Rings/, 'info items stay out of the issue');
   });

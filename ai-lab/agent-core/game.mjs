@@ -312,6 +312,9 @@ export const GENERIC_WORDS = new Set([
   'duel', 'three', 'row', '2026',
   'sudoku', 'soccer', 'citizenship', 'pronunciation', 'streak',
   'pdf', 'study', 'stand', 'clean', 'sheet',
+  // John, 2026-12-02: "is it a salon app?" or "does it take turns?" is a
+  // question, not a guess of Salon Turns; the full name still is.
+  'salon', 'turns',
 ]);
 
 // Title words John keeps as names on purpose: each one alone is a guess of
@@ -320,8 +323,7 @@ export const GENERIC_WORDS = new Set([
 // Watch can tell a decided word from a new one. Seeded 2026-12-02 with every
 // word already played as a name: the invented names, which the tests guess
 // alone ("VietFix", "Toehold", "Stderr", "Moonshield"), and "snake", kept
-// despite "is it a snake game?" (see above). "salon" and "turns" are left
-// out until John decides them.
+// despite "is it a snake game?" (see above).
 export const NAME_WORDS = new Set([
   'vietfix', 'homefolio', 'toehold', 'cosmic', 'cadets', 'tabwise', '503020', 'lcd',
   'snake', 'stderr', 'moonshield',
