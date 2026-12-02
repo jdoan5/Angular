@@ -831,6 +831,9 @@ test('sync: refuses without a token, a bad repo, or an API URL that is not https
   for (const token of ['ghs_SENTINEL\nX-Evil: 1', 'ghs_SENTINEL\u0000', 'ghs_SENTINEL é']) {
     await assert.rejects(syncIssue(report, { ...base, token }), (err) => /GITHUB_TOKEN is malformed/.test(err.message) && !err.message.includes('SENTINEL'));
   }
+  // Actions' real GITHUB_TOKEN is longer than 255 characters: it passes the
+  // check and reaches fetch (which this stub refuses).
+  await assert.rejects(syncIssue(report, { ...base, token: `ghs_${'A1b2'.repeat(300)}` }), (err) => !/malformed/.test(err.message) && /must not fetch/.test(err.message));
 });
 
 // ------------------------------------------------------------------ issue body

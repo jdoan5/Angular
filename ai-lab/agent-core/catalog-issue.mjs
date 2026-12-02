@@ -125,8 +125,10 @@ export function issueBody(report, { date, runUrl } = {}) {
 // ---------------------------------------------------------------- the sync
 
 // A token is one line of printable ASCII. Anything else makes fetch throw an
-// error that quotes the whole Authorization header, token included.
-const TOKEN = /^[\x21-\x7e]{1,255}$/;
+// error that quotes the whole Authorization header, token included. The cap
+// is only a sanity bound: Actions' GITHUB_TOKEN is longer than 255 characters
+// (a 255 cap rejected the real one on the first run, 2026-12-02).
+const TOKEN = /^[\x21-\x7e]{1,8192}$/;
 // The label listing follows GitHub's pages up to this many: the issues API
 // lists pull requests too, so 100 labelled PRs ahead of the issue would hide
 // it on page one, and the run would open a second issue every day.
