@@ -4,6 +4,7 @@
 
 import { generateMission, SKILLS } from '../agent-core/missions.mjs';
 import { rateLimited, isRateLimit, RATE_LIMIT_MSG } from '../agent-core/ratelimit.mjs';
+import { noKeyBody } from '../agent-core/client.mjs';
 
 /** Same guard as api/agent.mjs (kept inline: each file here is its own
  *  function bundle). A no-cors form POST from any page used to reach Gemini
@@ -52,7 +53,8 @@ export default async function handler(req, res) {
     res.status(200).json(result);
   } catch (err) {
     if (err?.code === 'NO_KEY') {
-      res.status(503).json({ error: 'Agent not configured: GEMINI_API_KEY is missing.' });
+      // Setup detail stays in the server log: this text is shown on the page.
+      res.status(503).json(noKeyBody());
       return;
     }
     if (err?.code === 'BAD_REQUEST') {

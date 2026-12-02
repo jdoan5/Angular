@@ -3,7 +3,9 @@
 //
 // The handlers are driven with credentials unset, so every request that gets
 // past the guards stops at the 503 credential gate before any model call. The
-// loop tests inject a scripted stand-in for the GenAI client instead.
+// loop tests inject a scripted stand-in for the GenAI client instead. At the
+// end, the Concierge's grounding: the profile it repeats as fact, and the
+// catalog facts tools.mjs derives (against a stubbed fetch).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -16,6 +18,7 @@ import { seal, unseal } from './game.mjs';
 import {
   tourKey, selectShots, _setCatalogForTests, _setFetcherForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
+import { getDeveloperProfile, listMyApps, getAppDetails, isIPadOnly } from './tools.mjs';
 
 // Read lazily by client.mjs, so clearing them here is early enough.
 for (const k of ['GEMINI_API_KEY', 'GEMINI_AUTH', 'GEMINI_VERTEX', 'GOOGLE_CLOUD_PROJECT']) {
@@ -50,6 +53,7 @@ async function call(handler, opts) {
 }
 
 const JSON_TYPE = { 'content-type': 'application/json' };
+const NO_KEY_BODY = { error: 'The lab\'s agents are offline right now — try again later.', code: 'NO_KEY' };
 const ENDPOINTS = [
   ['agent', agentHandler, { agent: 'reviews', message: 'How is Toehold rated?' }],
   ['mission', missionHandler, { skill: 'addition', tier: 1 }],
@@ -147,6 +151,10 @@ for (const [name, handler, body] of ENDPOINTS) {
       body,
     });
     assert.equal(res.statusCode, 503);
+    // The page shows this text as is, on the public site too: a sentence for
+    // visitors and a code, never the setup detail (which env var).
+    assert.deepEqual(res.body, NO_KEY_BODY);
+    assert.doesNotMatch(JSON.stringify(res.body), /GEMINI|GOOGLE_|API_KEY|credential|configured|\.env/i);
   });
 
   test(`${name}: JSON without Sec-Fetch-Site (curl, servers) reaches the credential gate (503)`, async () => {
@@ -297,10 +305,10 @@ test('tour: POST for the hidden app is 400, not the 503 gate', async () => {
   assert.deepEqual(res.body, { error: 'not in the tour' });
 });
 
-test('tour: POST without credentials is 503 with the tour message', async () => {
+test('tour: POST without credentials is 503 with the visitor message and code NO_KEY', async () => {
   const res = await call(tourHandler, { headers: JSON_TYPE, body: { appId: TOUR_APP } });
   assert.equal(res.statusCode, 503);
-  assert.deepEqual(res.body, { error: 'Tour not configured: credentials are missing.' });
+  assert.deepEqual(res.body, NO_KEY_BODY);
 });
 
 test('tour: POST for an app outside the catalog is 400 once credentials exist, with no stream', async (t) => {
@@ -709,4 +717,75 @@ test('historyForTurn: historyStart survives a real seal/unseal round trip', () =
 test('historyForTurn: other agents get the full sanitized history', () => {
   const history = pairs(2, 5);
   assert.deepEqual(historyForTurn(history, undefined), sanitizeHistory(history));
+});
+
+// ------------------------------------------- Concierge grounding (tools.mjs)
+//
+// What the Concierge repeats to visitors as fact. In November 2026 the
+// profile still called Stderr a Mac app, named two September apps as the
+// newest releases, and had no note for three new apps.
+
+test('profile: one well-formed note per app, Stderr on iPhone, iPad and Mac, Salon Turns iPad-only', () => {
+  const { appNotes } = getDeveloperProfile();
+  const ids = appNotes.map((n) => n.appId);
+  assert.equal(new Set(ids).size, ids.length, 'no app has two notes');
+  for (const n of appNotes) {
+    assert.ok(typeof n.name === 'string' && n.name, JSON.stringify(n));
+    assert.ok(Number.isSafeInteger(n.appId), n.name);
+    assert.ok(typeof n.note === 'string' && n.note.length > 80, n.name);
+  }
+  for (const id of [6826496795, 6818628510, 6836062485]) assert.ok(ids.includes(id), `note for ${id}`);
+  assert.match(appNotes.find((n) => n.appId === 6812832108).note, /on iPhone, iPad and Mac/);
+  assert.doesNotMatch(JSON.stringify(appNotes), /listing is a Mac app/);
+  assert.match(appNotes.find((n) => n.appId === 6818628510).note, /iPad-only/);
+});
+
+test('profile: no line dates itself, counts the catalog or names the newest apps', () => {
+  const text = JSON.stringify(getDeveloperProfile());
+  assert.doesNotMatch(text, /newest releases/i, 'list_my_apps answers that, newest first');
+  assert.doesNotMatch(text, /\b(?:January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d\b/,
+    'no "written against the apps of <month>"');
+  assert.doesNotMatch(text, /\b\d+ apps\b/);
+  assert.doesNotMatch(text, /\b13 sentence patterns\b/, 'VietFix 1.4 added one');
+  assert.match(text, /daily while the free Databricks workspace is awake/);
+});
+
+test('isIPadOnly: iPad devices and no iPhone; watch-only, Mac-only and missing lists are not', () => {
+  assert.equal(isIPadOnly(['iPadAir-iPadAir', 'iPadMiniA20Pro-iPadMiniA20Pro']), true);
+  assert.equal(isIPadOnly(['iPhone5s-iPhone5s', 'iPadAir-iPadAir']), false);
+  // Streak Rings is watch-only by its description but lists iPhone and iPad.
+  assert.equal(isIPadOnly(['Watch4-Watch4', 'iPhone5s-iPhone5s', 'iPadAir-iPadAir']), false);
+  assert.equal(isIPadOnly(['MacDesktop-MacDesktop']), false);
+  assert.equal(isIPadOnly([]), false);
+  assert.equal(isIPadOnly(undefined), false);
+});
+
+// Keep this last: it leaves its fake catalog in tools.mjs's 10-minute cache,
+// and no test in this file reads the real one.
+test('tools: list_my_apps puts the newest release first; get_app_details flags an iPad-only app', async (t) => {
+  const listing = (trackId, trackName, releaseDate, supportedDevices) => ({
+    wrapperType: 'software', kind: 'software', trackId, trackName, releaseDate, supportedDevices,
+    description: 'An app.', version: '1.0', trackViewUrl: `https://apps.apple.com/us/app/id${trackId}`,
+  });
+  const apps = [
+    listing(11, 'Older', '2026-06-01T07:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
+    listing(12, 'Newest', '2026-11-20T08:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
+    listing(13, 'Tablet', '2026-11-17T08:00:00Z', ['iPadAir-iPadAir']),
+  ];
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(String(url));
+    const q = new URL(String(url)).searchParams;
+    const results = q.get('entity') === 'software'
+      ? [{ wrapperType: 'artist', artistId: 6771974020 }, ...apps]
+      : apps.filter((a) => a.trackId === Number(q.get('id')));
+    return new Response(JSON.stringify({ resultCount: results.length, results }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
+  });
+  const { apps: listed } = await listMyApps();
+  assert.deepEqual(listed.map((a) => a.name), ['Newest', 'Tablet', 'Older']);
+  assert.equal((await getAppDetails({ appId: 13 })).iPadOnly, true);
+  assert.equal((await getAppDetails({ appId: 11 })).iPadOnly, false);
+  assert.ok(urls.every((u) => u.startsWith('https://itunes.apple.com/lookup?')), 'only the stub was asked');
 });

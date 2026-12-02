@@ -10,6 +10,14 @@ name: ai-lab-tests
 # No secrets: the suites never call Gemini. api.test.mjs clears the key
 # variables and drives a scripted model; the live tests only read public
 # iTunes and raw.githubusercontent.com URLs.
+#
+# One step per kind of check, and each runs even when an earlier one failed
+# (if: !cancelled()). This used to be one `test:server` step with
+# `&&` in it: the Monday runs of Nov 16, 23 and 30 2026 each failed on a
+# live-data test, and all three skipped the Guess My App leak audit, the
+# typecheck and the build, in the weeks three new apps shipped. A red run now
+# names every failing step. The same split runs locally: npm run test:offline,
+# test:game, test:live, or test:server for all three.
 
 on:
   push:
@@ -22,7 +30,7 @@ on:
       - "ai-lab/**"
       - ".github/workflows/ai-lab-tests.yml"
   schedule:
-    - cron: "0 15 * * 1" # Mondays 15:00 UTC, after the daily gold snapshot commit
+    - cron: "0 15 * * 1" # Mondays 15:00 UTC, after the gold snapshot refresh (when the free Databricks workspace is awake)
   workflow_dispatch: {}
 
 permissions:
@@ -50,13 +58,57 @@ jobs:
           cache: npm
           cache-dependency-path: ai-lab/package-lock.json
 
-      - run: npm ci
+      - name: Install
+        id: deps
+        run: npm ci
 
-      - name: Server suites (API guards, agent loop, missions, radar, Guess My App leak audit)
-        run: npm run test:server
+      # Every step below runs whatever happened above it, except after a
+      # failed install, where each would only fail again on missing modules.
+
+      # Ran and Lied: the python: tests in traps.test.mjs run every trap on
+      # the Python version Gemini's code-execution sandbox uses (3.11) and
+      # compare each recorded sandbox output with a local run. Without
+      # TRAP_PYTHON they skip, so pin the interpreter here.
+      - uses: actions/setup-python@v7
+        id: py
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        with:
+          python-version: "3.11"
+
+      - name: Offline suites (API guards, agent loop, missions, radar, tour and trap logic)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run test:offline
+        env:
+          TRAP_PYTHON: ${{ steps.py.outputs.python-path }}
+
+      - name: Guess My App leak audit (live catalog, every app)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run test:game
+
+      - name: Live checks (App Store catalog and review feeds, Review Radar snapshot, screenshots)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run test:live
 
       - name: Typecheck
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npx tsc --noEmit -p tsconfig.app.json
 
       - name: Production build
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npx ng build --configuration production
+
+      # Report only: it exits 1 while any visible app lacks a reviewed tour
+      # for its current screenshots. It reads the live catalog, so every new
+      # release turns it red until that app's tour is reviewed: a to-do, not
+      # a code failure. It never builds a model client.
+      - name: Reviewed tours cover every app (report only)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        continue-on-error: true
+        run: npm run tour:check
+
+      # Required: an edit that would hide Ran and Lied from visitors (a changed
+      # trap, a stale entry, a broken review stamp) fails the run. It reads
+      # only the two committed JSON files and never builds a model client.
+      - name: Ran and Lied capture complete and reviewed
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run trap:check

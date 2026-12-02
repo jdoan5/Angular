@@ -23,7 +23,11 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 // these, one request could run six tool rounds with unlimited parallel calls
 // in each, with output and thinking uncapped.
 const MAX_TOOL_ROUNDS = 4;
-// list_my_apps plus get_app_details on every one of the 15 apps.
+// Sized for list_my_apps plus get_app_details on each of the 15 apps John
+// had when it was set. The catalog has grown since, so a turn that wants
+// every app's details now runs out; appNotes in the profile covers most of
+// what those calls would fetch. Raising it raises what one visitor message
+// can spend, which is John's call.
 const MAX_CALLS_PER_TURN = 16;
 // Every round re-sends all prior tool output; past this the turn is mostly
 // paying to re-read results, so stop instead of growing it further.
@@ -301,8 +305,10 @@ export async function runAgentStream(agentId, history, message, emit, signal, co
 // "Finch: 13 versions", not "Finch: Self-Care Pet: 13 versions".
 const shortName = (app) => (typeof app === 'string' && Object.hasOwn(TRACKED, app) ? TRACKED[app].short : String(app ?? '?'));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// The age in days, not just "(stale)": a flag read the same for a snapshot
+// 3 days old and one 25 days old.
 const radarSource = (r) =>
-  ` · gold snapshot, as of ${r.as_of}${r.stale ? ' (stale)' : ''}${r.fetch_error ? ' (last good copy)' : ''}`;
+  ` · gold snapshot, as of ${r.as_of}${r.stale ? `, ${r.age_days} days old` : ''}${r.fetch_error ? ' (last good copy)' : ''}`;
 // An app whose reviews stop weeks before the export says so in the trace,
 // or "as of Sept 24" reads as current for Atoms data that ends July 29.
 const reach = (r) => {
@@ -317,7 +323,7 @@ function summarize(name, result) {
     case 'list_my_apps':
       return `${result.count} apps found`;
     case 'get_app_details':
-      return `${result.name ?? '?'} — ${result.averageRating ?? '–'}★ (${result.ratingCount ?? 0} ratings), v${result.version ?? '?'}`;
+      return `${result.name ?? '?'} — ${result.averageRating ?? '–'}★ (${result.ratingCount ?? 0} ratings), v${result.version ?? '?'}${result.iPadOnly ? ', iPad only' : ''}`;
     case 'get_app_reviews':
       return `${result.count} reviews fetched (${result.sort}, ${result.country})`;
     case 'get_developer_profile':
@@ -335,8 +341,11 @@ function summarize(name, result) {
     }
     case 'get_rating_trend': {
       const { recent: r, prior: p } = result;
+      // The window's own dates, not "last 4 wk": windows end at the
+      // snapshot's export, so on a 25-day-old copy "last 4 wk" meant a month
+      // that ended weeks ago.
       const body = result.enough_data
-        ? `last ${result.weeks} wk ${r.avg} (n=${r.n}) vs prior ${p.avg} (n=${p.n}), ${result.delta > 0 ? '+' : ''}${result.delta}`
+        ? `${r.from} to ${r.to} avg ${r.avg} (n=${r.n}) vs prior ${p.avg} (n=${p.n}), ${result.delta > 0 ? '+' : ''}${result.delta}`
         : `not enough data for ${/^(8|11|18)$/.test(String(result.weeks)) ? 'an' : 'a'} ${result.weeks}-week trend`;
       return `${shortName(result.app)}: ${body}${reach(result)}${radarSource(result)}`;
     }

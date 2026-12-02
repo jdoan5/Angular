@@ -7,7 +7,8 @@ export interface TourStarter {
 }
 
 /** One icon in the strip (GET /api/tour). shots are the 600x1300 URLs in
- *  App Store order, so frames can appear before any tour is looked up. */
+ *  App Store order, so frames can appear before any tour is looked up.
+ *  hasSnapshot: a reviewed tour exists for these exact screenshots. */
 interface TourApp {
   appId: number;
   name: string;
@@ -44,6 +45,9 @@ interface Receipt {
   thoughtsTokenCount: number;
   attempts: number;
   mediaResolution: string;
+  /** Set when a reviewed tour was moved over a release that left its
+   *  screenshots' image data and quotes unchanged. */
+  carriedFrom?: { tourKey: string; version: string; on: string };
 }
 
 type Source = 'snapshot' | 'cache' | 'live';
@@ -94,7 +98,7 @@ type Phase = 'strip' | 'loading' | 'offer' | 'tour' | 'error';
 
 const SOURCE_LABEL: Record<Source, string> = {
   snapshot: 'reviewed snapshot',
-  cache: 'cached',
+  cache: 'cached live run',
   live: 'live',
 };
 
@@ -242,9 +246,18 @@ export class ScreenshotTour implements OnInit {
   readonly activePin = signal<number | null>(null);
 
   readonly selected = computed(() => this.apps().find((a) => a.appId === this.selectedId()) ?? null);
+  /** Chips open a reviewed tour, never a 'Watch it live' dead end: the
+   *  stage's own picks that have one, topped up in store order with other
+   *  apps that do, up to as many chips as the stage asked for. */
   readonly visibleStarters = computed(() => {
-    const ids = new Set(this.apps().map((a) => a.appId));
-    return this.starters().filter((s) => ids.has(s.appId));
+    const reviewed = this.apps().filter((a) => a.hasSnapshot);
+    const ids = new Set(reviewed.map((a) => a.appId));
+    const chips = this.starters().filter((s) => ids.has(s.appId));
+    for (const a of reviewed) {
+      if (chips.length >= this.starters().length) break;
+      if (!chips.some((s) => s.appId === a.appId)) chips.push({ label: `Tour ${a.name}`, appId: a.appId });
+    }
+    return chips;
   });
   /** The tour's own shots once drawn (its boxes were measured on exactly
    *  those), else the strip's so the frames show up immediately. */
@@ -276,6 +289,11 @@ export class ScreenshotTour implements OnInit {
       if (Number.isFinite(r.promptTokenCount)) parts.push(`${r.promptTokenCount.toLocaleString('en-US')} prompt tokens`);
       if (r.attempts > 1) parts.push(`${r.attempts} attempts`);
     }
+    const from = r?.carriedFrom?.version;
+    if (src === 'snapshot' && from) parts.push(`carried from v${from}, same screenshots`);
+    // The validator checks quotes and boxes; only a review catches a pin on
+    // the wrong element (John's removed 14 of the first 111 that passed it).
+    if (src !== 'snapshot') parts.push('not reviewed');
     return parts.join(' · ');
   });
 
@@ -346,6 +364,14 @@ export class ScreenshotTour implements OnInit {
     setTimeout(() => this.host.nativeElement.querySelector('.app.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
 
+  /** A starter chip. The chips go away with the intro, which would drop
+   *  focus to <body> (the next Tab then landed mid-strip): land on the open
+   *  app's heading instead, the same as the chat's starters. */
+  start(appId: number): void {
+    this.select(appId);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.bar h2')?.focus());
+  }
+
   retry(): void {
     const app = this.selected();
     if (app) void this.lookup(app);
@@ -360,7 +386,11 @@ export class ScreenshotTour implements OnInit {
       const data = await readJson(res);
       if (ac.signal.aborted) return;
       if (res.ok && isTour(data?.tour)) {
-        this.show({ tour: data.tour, receipt: data.receipt ?? null, source: data.source ?? 'snapshot' });
+        const source: Source = data.source ?? 'snapshot';
+        // The server can carry a reviewed tour over a release the strip
+        // didn't count, so drop this icon's live mark once one arrives.
+        if (source === 'snapshot' && !app.hasSnapshot) this.markReviewed(app.appId);
+        this.show({ tour: data.tour, receipt: data.receipt ?? null, source });
         return;
       }
       if (res.status === 404 && data?.needsLive) {
@@ -392,6 +422,11 @@ export class ScreenshotTour implements OnInit {
     } catch (err) {
       if (!ac.signal.aborted) this.fail(err, null);
     }
+  }
+
+  private markReviewed(appId: number): void {
+    this.apps.update((apps) => apps.map((a) => (a.appId === appId ? { ...a, hasSnapshot: true } : a)));
+    stripCache = this.apps();
   }
 
   /** 'Watch it live', the only way this page POSTs: a fresh generation even
@@ -446,6 +481,7 @@ export class ScreenshotTour implements OnInit {
             break;
           case 'tour':
             if (!isTour(event.tour)) throw new Error(UNAVAILABLE);
+            if (event.source === 'snapshot' && !app.hasSnapshot) this.markReviewed(app.appId);
             this.show({ tour: event.tour, receipt: event.receipt ?? null, source: event.source ?? 'live' });
             drew = true;
             break;

@@ -8,7 +8,7 @@ import { AGENTS } from '../agent-core/agents.mjs';
 import { listMyApps, getAppReviews } from '../agent-core/tools.mjs';
 import { loadSnapshot, sourceOf } from '../agent-core/radar.mjs';
 import { rateLimited, isRateLimit, RATE_LIMIT_MSG } from '../agent-core/ratelimit.mjs';
-import { hasCredentials, authMode } from '../agent-core/client.mjs';
+import { hasCredentials, authMode, noKeyBody } from '../agent-core/client.mjs';
 import { loadGame, seal, QUESTION_LIMIT } from '../agent-core/game.mjs';
 
 const MAX_MESSAGE_CHARS = 2000;
@@ -170,7 +170,7 @@ export default async function handler(req, res) {
       return;
     }
     if (!hasCredentials()) {
-      res.status(503).json({ error: 'Agent not configured: credentials are missing.' });
+      res.status(503).json(noKeyBody());
       return;
     }
 
@@ -199,7 +199,7 @@ export default async function handler(req, res) {
     res.end();
   } catch (err) {
     if (err?.code === 'NO_KEY') {
-      res.status(503).json({ error: 'Agent not configured: GEMINI_API_KEY is missing.' });
+      res.status(503).json(noKeyBody());
       return;
     }
     console.error('agent request failed:', err);

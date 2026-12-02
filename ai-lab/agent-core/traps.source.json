@@ -1,0 +1,181 @@
+{
+  "format": 1,
+  "provenance": "Written for this lab, in the format of Stderr.",
+  "note": "The Ran and Lied traps. An agent drafted them for John to review; they are not entries from the Stderr app. There is deliberately no field for a real output: it only ever comes from a recorded run (scripts/trap-snapshot.mjs). believed is the wrong output a belief predicts, and a capture refuses a trap whose real output equals one. Edit freely while approved is false and frozen is null. node scripts/trap-snapshot.mjs --freeze is the approval: it re-lints the set, records its content hash in frozen and sets approved to true, and only it writes frozen. To edit an approved set, set approved back to false and frozen back to null, or freeze again when done. The stage stays hidden while approved is false or frozen does not match.",
+  "approved": true,
+  "frozen": "sha256:f135db152f968da4956d58404bb7efaa883792b446aefbf3a32c5153ff7fe9ba",
+  "traps": [
+    {
+      "id": "sticky-default",
+      "title": "The second call remembered the first",
+      "program": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags\n\nprint(add_tag(\"urgent\"))\nprint(add_tag(\"later\"))\n",
+      "beliefs": [
+        {
+          "belief": "You expected tags=[] to hand every call its own empty list.",
+          "believed": "['urgent']\n['later']"
+        },
+        {
+          "belief": "You expected the second call to replace the list, not add to it.",
+          "believed": "['urgent']\n['later', 'urgent']"
+        }
+      ],
+      "explanation": "A default value is built once, when def runs, and every call that leaves tags out shares that one list. Write tags=None and create the list inside the function."
+    },
+    {
+      "id": "late-lambdas",
+      "title": "Three functions, one answer",
+      "program": "fns = []\nfor n in range(1, 4):\n    fns.append(lambda x: x * n)\nprint([f(10) for f in fns])\n",
+      "beliefs": [
+        {
+          "belief": "You expected each lambda to keep the n it was made with.",
+          "believed": "[10, 20, 30]"
+        },
+        {
+          "belief": "You expected n to end at 4, the stop value of range(1, 4).",
+          "believed": "[40, 40, 40]"
+        }
+      ],
+      "explanation": "A lambda looks n up when it is called, not when it is made. By then the loop has finished and n is 3 for all three. Bind it at creation: lambda x, n=n: x * n."
+    },
+    {
+      "id": "half-to-even",
+      "title": "Half the halves went down",
+      "program": "for x in [0.5, 1.5, 2.5, 3.5]:\n    print(x, \"->\", round(x))\n",
+      "beliefs": [
+        {
+          "belief": "You rounded halves up, the way school taught you.",
+          "believed": "0.5 -> 1\n1.5 -> 2\n2.5 -> 3\n3.5 -> 4"
+        },
+        {
+          "belief": "You expected round() to drop the fraction, like int().",
+          "believed": "0.5 -> 0\n1.5 -> 1\n2.5 -> 2\n3.5 -> 3"
+        }
+      ],
+      "explanation": "round() sends an exact half to the nearest even number, so 0.5 and 2.5 go down while 1.5 and 3.5 go up. For half-up rounding use decimal.Decimal with ROUND_HALF_UP."
+    },
+    {
+      "id": "one-key",
+      "title": "Three keys went in, one came out",
+      "program": "d = {1: \"a\", 1.0: \"b\", True: \"c\"}\nprint(len(d), d)\n",
+      "beliefs": [
+        {
+          "belief": "You expected three keys, because they are three different types.",
+          "believed": "3 {1: 'a', 1.0: 'b', True: 'c'}"
+        },
+        {
+          "belief": "You expected the first value written to win.",
+          "believed": "1 {1: 'a'}"
+        }
+      ],
+      "explanation": "1, 1.0 and True are equal and hash the same, so they are one key. The dictionary keeps the first spelling of the key and the last value written to it."
+    },
+    {
+      "id": "shared-rows",
+      "title": "One move, three rows",
+      "program": "board = [[0] * 3] * 3\nboard[0][0] = 1\nprint(board)\n",
+      "beliefs": [
+        {
+          "belief": "You expected * 3 to build three separate rows.",
+          "believed": "[[1, 0, 0], [0, 0, 0], [0, 0, 0]]"
+        },
+        {
+          "belief": "You expected [0] * 3 to repeat one shared zero, so the whole first row would change.",
+          "believed": "[[1, 1, 1], [0, 0, 0], [0, 0, 0]]"
+        }
+      ],
+      "explanation": "Multiplying a list repeats references to the row, not copies of it, so all three rows are the same list. Build each row on its own: [[0] * 3 for _ in range(3)]."
+    },
+    {
+      "id": "floor-negative",
+      "title": "Minus seven halved is minus four",
+      "program": "m = -7\nprint(m // 2, m % 2, int(m / 2))\n",
+      "beliefs": [
+        {
+          "belief": "You expected // to cut the fraction off, the way int() does.",
+          "believed": "-3 -1 -3"
+        },
+        {
+          "belief": "You expected a remainder to carry the sign of the number you divided.",
+          "believed": "-4 -1 -3"
+        }
+      ],
+      "explanation": "// rounds down, toward negative infinity, so -3.5 becomes -4, and % agrees with it, so the remainder is 1. int() truncates toward zero, which gives -3."
+    },
+    {
+      "id": "plus-equals-alias",
+      "title": "+= changed one name and not the other",
+      "program": "a = [1, 2]\nb = a\na += [3]\nc = (1, 2)\nd = c\nc += (3,)\nprint(b, d)\n",
+      "beliefs": [
+        {
+          "belief": "You expected += to build a new value both times.",
+          "believed": "[1, 2] (1, 2)"
+        },
+        {
+          "belief": "You expected += to change the original both times.",
+          "believed": "[1, 2, 3] (1, 2, 3)"
+        }
+      ],
+      "explanation": "On a list, += extends the same list in place, so b sees it. A tuple cannot change, so += builds a new tuple and only c moves to it."
+    },
+    {
+      "id": "remove-while-looping",
+      "title": "One even number survived",
+      "program": "scores = [1, 2, 2, 3, 4]\nfor s in scores:\n    if s % 2 == 0:\n        scores.remove(s)\nprint(scores)\n",
+      "beliefs": [
+        {
+          "belief": "You expected the loop to visit every item once, even as the list shrank.",
+          "believed": "[1, 3]"
+        }
+      ],
+      "explanation": "The loop walks by position. Removing the first 2 slides the second 2 into the slot the loop just left, so it is never checked. Build a new list instead: [s for s in scores if s % 2]."
+    },
+    {
+      "id": "strip-discarded",
+      "title": "Cleaned up, then thrown away",
+      "program": "name = \"  ada lovelace  \"\nname.strip()\nname.title()\nprint(f\"[{name}]\")\n",
+      "beliefs": [
+        {
+          "belief": "You expected strip() and title() to change name.",
+          "believed": "[Ada Lovelace]"
+        }
+      ],
+      "explanation": "Strings never change. Both methods return a new string, and this program discards both. Write name = name.strip().title()."
+    },
+    {
+      "id": "zero-discount",
+      "title": "A zero discount took ten off",
+      "program": "def total(price, discount=None):\n    discount = discount or 10\n    return price - discount\n\nprint(total(100, 0))\n",
+      "beliefs": [
+        {
+          "belief": "You expected 'or 10' to apply only when no discount was passed.",
+          "believed": "100"
+        }
+      ],
+      "explanation": "or tests truth, not absence. 0 is false, so an explicit zero is replaced by 10. Test for the missing case: if discount is None: discount = 10."
+    },
+    {
+      "id": "newest-version",
+      "title": "1.9 came out newer than 1.10",
+      "program": "releases = [\"1.2\", \"1.9\", \"1.10\"]\nprint(max(releases))\n",
+      "beliefs": [
+        {
+          "belief": "You expected 1.10 to beat 1.9, the way release numbers do.",
+          "believed": "1.10"
+        }
+      ],
+      "explanation": "These are strings, compared one character at a time. At the third character '9' beats '1'. Compare numbers: max(releases, key=lambda v: tuple(map(int, v.split('.'))))."
+    },
+    {
+      "id": "generator-twice",
+      "title": "The same sum, then nothing",
+      "program": "nums = (n * 2 for n in range(5))\nprint(sum(nums))\nprint(sum(nums))\n",
+      "beliefs": [
+        {
+          "belief": "You expected nums to hold the numbers, like a list.",
+          "believed": "20\n20"
+        }
+      ],
+      "explanation": "A generator hands out each value once. The first sum() uses them all up, so the second sums nothing and prints 0. Make it a list if you need it twice."
+    }
+  ]
+}

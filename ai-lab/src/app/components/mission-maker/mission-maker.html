@@ -2,35 +2,47 @@
   @switch (phase()) {
     @case ('setup') {
       <div class="setup">
-        <h2>Math Mission Maker</h2>
+        <h2 tabindex="-1">Math Mission Maker</h2>
         <p class="lead">
           Gemini writes a playable, Cosmic Cadets-style math mission as
           schema-validated JSON — pick a skill and difficulty, then fly it.
         </p>
 
         @if (errorMsg()) {
-          <div class="error-banner">{{ errorMsg() }}</div>
+          <div class="error-banner" role="alert">{{ errorMsg() }}</div>
         }
 
-        <h3>Skill</h3>
-        <div class="chips">
+        <h3 id="mm-skill">Skill</h3>
+        <div class="chips" role="group" aria-labelledby="mm-skill">
           @for (s of skills; track s.id) {
-            <button class="chip" [class.selected]="skill() === s.id" (click)="skill.set(s.id)">
+            <button
+              type="button"
+              class="chip"
+              [class.selected]="skill() === s.id"
+              [attr.aria-pressed]="skill() === s.id"
+              (click)="skill.set(s.id)"
+            >
               {{ s.label }}
             </button>
           }
         </div>
 
-        <h3>Difficulty</h3>
-        <div class="chips">
+        <h3 id="mm-tier">Difficulty</h3>
+        <div class="chips" role="group" aria-labelledby="mm-tier">
           @for (t of tiers; track t) {
-            <button class="chip tier" [class.selected]="tier() === t" (click)="tier.set(t)">
+            <button
+              type="button"
+              class="chip tier"
+              [class.selected]="tier() === t"
+              [attr.aria-pressed]="tier() === t"
+              (click)="tier.set(t)"
+            >
               {{ t }}
             </button>
           }
         </div>
 
-        <button class="generate" (click)="generate()">Generate mission ✦</button>
+        <button type="button" class="generate" (click)="generate()">Generate mission ✦</button>
         <p class="fine">
           Inspired by
           <a href="https://apps.apple.com/us/app/cosmic-cadets/id6782706983" target="_blank" rel="noopener">Cosmic Cadets</a>,
@@ -42,7 +54,9 @@
     @case ('loading') {
       <div class="loading">
         <div class="rocket" aria-hidden="true">🚀</div>
-        <p role="status">Plotting the star map…</p>
+        <!-- Focus lands here after Generate, which reads it out; a live
+             region as well would say it twice. -->
+        <p tabindex="-1">Plotting the star map…</p>
       </div>
     }
 
@@ -51,7 +65,7 @@
         <div class="play">
           <header class="mission-head">
             <div>
-              <h2>{{ m.title }}</h2>
+              <h2 tabindex="-1">{{ m.title }}</h2>
               @if (index() === 0 && triedWrong().size === 0 && !celebrating()) {
                 <p class="intro">{{ m.intro }}</p>
               }
@@ -65,22 +79,37 @@
               @if (p.equation) {
                 <p class="equation">{{ p.equation }}</p>
               }
-              <div class="choices">
+              <!-- aria-disabled, not disabled: disabling the button that has
+                   focus drops focus to <body>. choose() ignores spent picks. -->
+              <div class="choices" role="group" aria-label="Answers">
                 @for (c of p.choices; track $index) {
                   <button
+                    type="button"
                     class="choice"
                     [class.correct]="choiceState($index) === 'correct'"
                     [class.wrong]="choiceState($index) === 'wrong'"
-                    [disabled]="choiceState($index) === 'wrong' || celebrating()"
+                    [attr.aria-disabled]="choiceState($index) === 'wrong' || celebrating()"
                     (click)="choose($index)"
                   >
                     {{ c }}
+                    @if (choiceState($index) === 'correct') {
+                      <span class="mark" aria-hidden="true">✓</span>
+                    } @else if (choiceState($index) === 'wrong') {
+                      <span class="mark" aria-hidden="true">✗</span>
+                    }
                   </button>
                 }
               </div>
-              @if (showHint() && !celebrating()) {
-                <p class="hint">💡 {{ p.hint }}</p>
-              }
+              <!-- Always in the DOM, so screen readers hear each change. -->
+              <p class="feedback" role="status">
+                @if (celebrating()) {
+                  <span class="right">✓ Correct!</span>
+                } @else if (showHint() && wrongPick() !== null) {
+                  <span>✗ Not {{ wrongPick() }}. 💡 {{ p.hint }}</span>
+                } @else if (index() > 0) {
+                  <span class="sr-only">Problem {{ index() + 1 }} of {{ m.problems.length }}: {{ p.question }} {{ p.equation }}</span>
+                }
+              </p>
             </div>
           }
         </div>
@@ -89,17 +118,18 @@
 
     @case ('done') {
       <div class="done">
-        <h2>Mission complete!</h2>
-        <div class="stars" aria-label="Score">
+        <h2 tabindex="-1">Mission complete!</h2>
+        <!-- The sentence below says the score; the stars are decoration. -->
+        <div class="stars" aria-hidden="true">
           @for (s of [0, 1, 2, 3, 4]; track s) {
             <span class="star" [class.filled]="s < stars()">★</span>
           }
         </div>
         <p>{{ stars() }} of {{ mission()?.problems?.length }} solved on the first try.</p>
         <div class="actions">
-          <button class="generate" (click)="generate()">New mission ✦</button>
-          <button class="ghost" (click)="replay()">Replay this one</button>
-          <button class="ghost" (click)="newMission()">Change skill</button>
+          <button type="button" class="generate" (click)="generate()">New mission ✦</button>
+          <button type="button" class="ghost" (click)="replay()">Replay this one</button>
+          <button type="button" class="ghost" (click)="newMission()">Change skill</button>
         </div>
         <details class="json">
           <summary>View the raw JSON Gemini returned</summary>

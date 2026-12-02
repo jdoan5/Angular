@@ -194,8 +194,8 @@ function releasedPhrase(iso) {
 }
 
 /** Everything the model is allowed to know: enough to answer yes/no honestly,
- *  with the name scrubbed out of it. */
-function factSheet(details) {
+ *  with the name scrubbed out of it. Exported for game.test.mjs. */
+export function factSheet(details) {
   const genres = (details.genre ? [details.genre] : []).concat(
     Array.isArray(details.genres) ? details.genres.filter((g) => g !== details.genre) : []
   );
@@ -207,7 +207,11 @@ function factSheet(details) {
     `price: ${details.price === 0 || details.formattedPrice === 'Free' ? 'free' : (details.formattedPrice ?? 'unknown')}`,
     `released: ${releasedPhrase(details.released)}`,
     `last updated: ${releasedPhrase(details.lastUpdated)} (version ${details.version ?? '?'})`,
-    `requires: iOS ${details.minimumOsVersion ?? '?'} or later`,
+    // An iPad-only app said "requires: iOS 17.0 or later", and "does it run
+    // on my iPhone?" got a wrong yes: its own "Requires an iPad" line sits
+    // past the description cut below.
+    `requires: ${details.iPadOnly ? 'iPadOS' : 'iOS'} ${details.minimumOsVersion ?? '?'} or later`,
+    ...(details.iPadOnly ? ['runs on: iPad only (no iPhone version)'] : []),
     `download size: ${details.sizeMB ?? '?'} MB`,
     `age rating: ${details.contentRating ?? 'unknown'}`,
     `ratings: ${ratings}`,
@@ -250,8 +254,9 @@ export async function loadGame(token) {
          up to APPS_TTL_MS after the pull. */
     }
   }
-  // Never re-deal the app just revealed (1 draw in 15 did): its name is still
-  // on screen and may still be in the history the model reads.
+  // Never re-deal the app just revealed (1 draw in 15 did, back when there
+  // were 15 apps): its name is still on screen and may still be in the
+  // history the model reads.
   return startGame(existing?.appId);
 }
 
@@ -281,11 +286,16 @@ function words(s) {
 // titles, and "budget", "sudoku" or "soccer" are what players ASK about ("is
 // it a sudoku app?"), which must not win the round or spend the guess. They
 // still count inside a longer phrase — "Budget Coach", "Sudoku Explained" and
-// "Soccer 2026" are names. 2026 is every app's release year.
+// "Soccer 2026" are names. 2026 is every app's release year. Clean Sheet PDF
+// and Stand Study added "pdf", "clean", "sheet", "stand" and "study": "is it
+// a PDF app?" and "is it a study app?" each named a single app, so a genre
+// question spent the player's guess.
 //
 // Known tradeoffs, kept on purpose:
 // - "Snake" stays a name: players say it for LCD Classic Snake, so "is it a
 //   snake game?" reads as a guess.
+// - "Salon" and "Turns" are still names for now: whether they stay that way,
+//   like "Snake", is John's call.
 // - Runs of generic words still count ("does it show live scores?" names
 //   Soccer 2026), because "Job Trail", "Medical Refill" and "Three in a Row"
 //   are made of nothing else. Aliases likewise: "is it about the civics
@@ -297,6 +307,7 @@ const GENERIC_WORDS = new Set([
   'home', 'inventory', 'bills', 'invoices', 'explained', 'rings', 'trail', 'price',
   'duel', 'three', 'row', '2026',
   'sudoku', 'soccer', 'citizenship', 'pronunciation', 'streak',
+  'pdf', 'study', 'stand', 'clean', 'sheet',
 ]);
 
 // Glue: a run of title words may not start or end on one, so "Three in a Row
@@ -371,8 +382,8 @@ async function guessableApps(state) {
 /** Check a name the player guessed. The only path that can confirm the answer.
  *
  *  One judged guess per question. The server charges one question per HTTP
- *  turn, so a message listing all fifteen names fanned out into fifteen calls
- *  and won on question 1. The context is built fresh per request, so the
+ *  turn, so a message listing every app's name fanned out into one call per
+ *  name and won on question 1. The context is built fresh per request, so the
  *  count on it is exactly "this turn". Only a call that is actually judged
  *  against the secret spends it: naming several apps, or none, reveals nothing
  *  and must not burn the player's one real guess. */

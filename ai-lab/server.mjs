@@ -6,12 +6,14 @@
 //
 // Endpoints: /api/agent (GET health, POST chat stream), /api/mission (POST),
 // /api/tour (GET strip and ready tours, POST live tour stream),
+// /api/trap (GET only: Ran and Lied from its reviewed snapshot, no model),
 // /healthz (liveness/readiness probe — no auth, no model calls).
 
 import { createServer } from 'node:http';
 import agentHandler from './api/agent.mjs';
 import missionHandler from './api/mission.mjs';
 import tourHandler from './api/tour.mjs';
+import trapHandler from './api/trap.mjs';
 
 const PORT = Number(process.env.PORT) || 8080;
 
@@ -55,6 +57,8 @@ const server = createServer(async (req, res) => {
       await missionHandler(req, res);
     } else if (req.url?.startsWith('/api/tour')) {
       await tourHandler(req, res);
+    } else if (req.url?.startsWith('/api/trap')) {
+      await trapHandler(req, res);
     } else {
       res.status(404).json({ error: 'not found' });
     }

@@ -37,6 +37,10 @@ header {
     font-size: 0.8rem;
     color: var(--dim);
   }
+
+  .byline {
+    color: var(--ink);
+  }
 }
 
 .stages {
@@ -66,6 +70,16 @@ header {
   .stage-blurb {
     font-size: 0.7rem;
     color: var(--dim);
+  }
+
+  .stage-tag {
+    margin: 1px 0 2px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--teal) 12%, transparent);
+    color: var(--teal);
+    font-size: 0.66rem;
+    font-weight: 600;
   }
 
   &.active {
@@ -100,6 +114,11 @@ footer {
   font-size: 0.75rem;
   color: var(--dim);
 
+  .links {
+    display: flex;
+    gap: 14px;
+  }
+
   a {
     color: var(--teal);
     text-decoration: none;
@@ -110,11 +129,59 @@ footer {
   }
 }
 
+/* Desktop: the cards wrapped 2/2/1 and the header took 244px of an 800px
+   screen. One row: equal columns for up to five stages, see .crowded past
+   that. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .stages {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  /* Six stages: equal columns came to 148px, every card wrapped its title,
+     tag and a four-line blurb, and the header took 225px (186 with five),
+     all of it from the Screenshot Tour's height. So past five, cards show
+     title and tag only, as on tablets, in columns sized to them: one line
+     each and a 148px header at 1280, one wrapped title at 900. */
+  .stages.crowded {
+    grid-auto-columns: auto;
+    gap: 8px;
+
+    .stage {
+      padding: 9px 10px;
+    }
+
+    // A pill never wraps inside its tint; a title may, near 900px.
+    .stage-tag {
+      white-space: nowrap;
+    }
+
+    .stage-title {
+      text-wrap: balance;
+    }
+
+    .stage:not(.soon) .stage-blurb {
+      display: none;
+    }
+  }
+}
+
+/* Narrower than that, cards show title and tag only; each stage's own
+   description says the rest ("Launching soon" still shows). Full cards
+   took 318px of a 768px tablet. */
+@media (max-width: 899px), (max-height: 500px) {
+  .stage:not(.soon) .stage-blurb {
+    display: none;
+  }
+}
+
 /* Phones: five stacked stage cards took 426px of an 812px screen and left
    the Screenshot Tour a 294px window its pin sheet covered completely. One
-   sideways-scrolling row keeps every title and blurb at ~150px of header.
-   Short screens too: on a 780x360 landscape phone the cards wrapped to three
-   rows, a 250px header, and left the tour 54px. */
+   sideways-scrolling row of title-and-tag cards fits two and a bit on a
+   375px screen. Short screens too: on a 780x360 landscape phone the cards
+   wrapped to three rows, a 250px header, and left the tour 54px. */
 @media (max-width: 599px), (max-height: 500px) {
   .lab {
     padding: 12px 16px 8px;
@@ -133,6 +200,11 @@ footer {
   }
 
   .stage {
-    flex: 0 0 min(240px, 72vw);
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  footer .note {
+    display: none;
   }
 }

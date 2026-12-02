@@ -4,15 +4,18 @@
 //   node --test agent-core/tours.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
-  MODEL, MAX_SHOT_BYTES, LIVE_TOURS_PER_HOUR, LIVE_CEILING_MSG, HIDDEN_APPS, isHidden,
-  assertShotUrl, selectShots, tourKey, fetchShot, tourSchema, systemInstruction, buildContents,
-  norm, findQuote, validateTour, generateTour, listTourApps, lookupTour, tourApp,
+  MODEL, MAX_SHOT_BYTES, MIN_SHOTS, MODEL_TIMEOUT_MS, LIVE_TOURS_PER_HOUR, LIVE_CEILING_MSG, HIDDEN_APPS, isHidden,
+  assertShotUrl, selectShots, tourKey, imageDigest, fetchShot, tourSchema, systemInstruction, buildContents,
+  norm, findQuote, validateTour, generateTour, listTourApps, lookupTour, tourApp, carryForward, readSnapshotFile,
   _setFetcherForTests, _setCatalogForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
 import { catalogApps } from './tools.mjs';
-import { visitorError } from '../api/tour.mjs';
+import tourHandler, { visitorError } from '../api/tour.mjs';
 import { RATE_LIMIT_MSG } from './ratelimit.mjs';
 
 // Read lazily by client.mjs: with these unset, any path that reached the real
@@ -448,6 +451,7 @@ test('generateTour: parts, per-part HIGH resolution, schema and config', async (
   assert.equal(config.temperature, 0.3);
   assert.equal(config.maxOutputTokens, 4096);
   assert.deepEqual(config.thinkingConfig, { thinkingLevel: 'LOW' });
+  assert.ok(config.abortSignal instanceof AbortSignal, 'every call carries its timeout, even with no visitor signal');
   assert.equal(config.systemInstruction, systemInstruction('Toehold: Sudoku Explained', 4));
   assert.deepEqual(buildContents([jpeg(), jpeg(), jpeg()], 'x')[0].parts.at(-1), { text: 'STORE DESCRIPTION (quote only from this):\nx' });
 });
@@ -473,7 +477,8 @@ test('generateTour: events in contract order, with one-line trace summaries', as
   const [tourEvent] = of('tour');
   assert.equal(tourEvent.source, 'live');
   const { tour } = tourEvent;
-  assert.deepEqual(Object.keys(tour), ['appId', 'name', 'version', 'tourKey', 'shots', 'callouts', 'dropped']);
+  assert.deepEqual(Object.keys(tour), ['appId', 'name', 'version', 'tourKey', 'shots', 'shotDigests', 'callouts', 'dropped']);
+  assert.deepEqual(tour.shotDigests, Array(4).fill(imageDigest(jpeg())), 'the digests of the bytes Gemini saw');
   assert.equal(tour.tourKey, tourKey(TOEHOLD, '1.0', selectShots(CATALOG[0])));
   assert.deepEqual(tour.shots, TOEHOLD_SHOTS.slice(0, 4).map((u) => ({ url: tourSize(u) })));
   assert.equal(tour.callouts.length, 8);
@@ -598,6 +603,51 @@ test('generateTour: a transport error (429) is not retried', async () => {
   assert.equal(visitorError(new Error('ECONNRESET 10.0.0.3')), 'The live tour failed — try again in a moment.');
 });
 
+/** A model that never answers: it only rejects when its abortSignal fires,
+ *  as the SDK's fetch does. Records each call's config. */
+function hungAI() {
+  const configs = [];
+  return {
+    configs,
+    models: {
+      generateContent: ({ config }) => {
+        configs.push(config);
+        return new Promise((_, reject) => {
+          config.abortSignal.addEventListener('abort', () => reject(config.abortSignal.reason), { once: true });
+        });
+      },
+    },
+  };
+}
+
+test('generateTour: a model call past its timeout is MODEL_TIMEOUT, not retried', { timeout: 5000 }, async () => {
+  setup();
+  assert.equal(MODEL_TIMEOUT_MS, 45_000);
+  const ai = hungAI();
+  const events = [];
+  const error = await generateTour({ appId: TOEHOLD }, undefined, (e) => events.push(e), { ai, modelTimeoutMs: 30 })
+    .then(() => null, (err) => err);
+  assert.equal(error?.code, 'MODEL_TIMEOUT');
+  assert.equal(ai.configs.length, 1, 'a timeout is not retried');
+  assert.ok(ai.configs[0].abortSignal instanceof AbortSignal);
+  assert.equal(events.at(-1).summary, 'failed', 'the gemini step is closed');
+  assert.equal(visitorError(error), 'Gemini took too long to answer — try again in a moment.');
+});
+
+test('generateTour: a visitor who leaves mid-call is an abort, not a timeout', { timeout: 5000 }, async () => {
+  setup();
+  const ai = hungAI();
+  const ac = new AbortController();
+  const pending = generateTour({ appId: TOEHOLD }, ac.signal, () => {}, { ai, modelTimeoutMs: 60_000 })
+    .then(() => null, (err) => err);
+  for (let spins = 0; !ai.configs.length && spins < 200; spins++) await new Promise((r) => setImmediate(r));
+  assert.equal(ai.configs.length, 1, 'the call started');
+  ac.abort();
+  const error = await pending;
+  assert.ok(error, 'the tour stops at once, not after the minute');
+  assert.notEqual(error.code, 'MODEL_TIMEOUT');
+});
+
 test('generateTour: a visitor who leaves stops the tour before the retry', async () => {
   setup();
   const ac = new AbortController();
@@ -657,8 +707,10 @@ test('snapshot: served for the current key with no model call and no credentials
   assert.equal((await lookupTour(TOEHOLD, KEY())).source, 'snapshot');
 });
 
-test('snapshot: a stale snapshot (another tourKey) is ignored and the tour goes live', async () => {
-  setup({ snapshot: snapshotTour(`${TOEHOLD}:0.9:000000000000`) });
+test('snapshot: a stale snapshot drawn on other images is ignored and the tour goes live', async () => {
+  const snap = snapshotTour(`${TOEHOLD}:0.9:000000000000`);
+  snap[TOEHOLD].tour.shotDigests = Array(4).fill('0'.repeat(64));   // not these screenshots
+  setup({ snapshot: snap });
   const ai = fakeAI([reply({ callouts: goodCallouts(4) })]);
   const { result } = await run({ appId: TOEHOLD }, ai);
   assert.equal(result.source, 'live');
@@ -831,6 +883,317 @@ test('a visitor who leaves during the catalog load starts nothing', async () => 
   assert.equal(ai.requests.length, 0);
 });
 
+test('GET edge-caches a reviewed tour for a day, an unreviewed cached run for ten minutes', async () => {
+  setup({ snapshot: snapshotTour(KEY()) });
+  const res = await get(`/api/tour?app=${TOEHOLD}&key=${encodeURIComponent(KEY())}`);
+  assert.equal(res.body.source, 'snapshot');
+  assert.equal(res.headers['cache-control'], 'public, s-maxage=86400');
+
+  setup();
+  await run({ appId: TOEHOLD }, fakeAI([reply({ callouts: goodCallouts(4) })]));   // another visitor's live run
+  const cached = await get(`/api/tour?app=${TOEHOLD}&key=${encodeURIComponent(KEY())}`);
+  assert.equal(cached.statusCode, 200);
+  assert.equal(cached.body.source, 'cache');
+  assert.equal(cached.headers['cache-control'], 'public, s-maxage=600');
+});
+
+/** GET /api/tour through the real handler, with a minimal res. */
+async function get(url) {
+  const res = { statusCode: 200, headers: {}, body: undefined };
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.body = body; return res; };
+  res.setHeader = (k, v) => { res.headers[k.toLowerCase()] = v; };
+  await tourHandler({ method: 'GET', url, headers: {}, socket: {} }, res);
+  return res;
+}
+
+// ------------------------------------------------------- carry over a release
+
+/** A baseline JPEG laid out like Apple's: SOI, APP0, APP1 (Exif with a
+ *  per-upload comment token), APP13 (IPTC digest), APP2 (colour profile),
+ *  DQT, SOF0, DHT, then SOS and the scan bytes. `token` stands in for what a
+ *  re-upload rewrites; `scan`, `dqt` and `icc` for what draws the image.
+ *  `orientation` adds an Exif Orientation tag, `order` 'II' writes the Exif
+ *  little-endian, and `xmp` adds an XMP APP1 packet. */
+const seg = (marker, body) => {
+  const b = Buffer.from(body);
+  return Buffer.concat([Buffer.from([0xff, marker, (b.length + 2) >> 8, (b.length + 2) & 0xff]), b]);
+};
+/** A well-formed Exif APP1 body: TIFF header, IFD0 with the token as an
+ *  ImageDescription (and Orientation when given), the token after it. */
+const exif = (token, { orientation, order = 'MM' } = {}) => {
+  const le = order === 'II';
+  const entries = [[0x010e, 2, token.length + 1]];
+  if (orientation !== undefined) entries.push([0x0112, 3, 1, orientation]);
+  const dataAt = 8 + 2 + 12 * entries.length + 4;
+  const t = Buffer.alloc(dataAt + token.length + 1);
+  const w16 = (v, o) => (le ? t.writeUInt16LE(v, o) : t.writeUInt16BE(v, o));
+  const w32 = (v, o) => (le ? t.writeUInt32LE(v, o) : t.writeUInt32BE(v, o));
+  t.write(order, 0, 'latin1');
+  w16(42, 2);
+  w32(8, 4);
+  w16(entries.length, 8);
+  entries.forEach(([tag, type, count, value], k) => {
+    const e = 10 + 12 * k;
+    w16(tag, e);
+    w16(type, e + 2);
+    w32(count, e + 4);
+    if (type === 3) w16(value, e + 8); else w32(dataAt, e + 8);
+  });
+  t.write(token, dataAt, 'latin1');
+  return Buffer.concat([Buffer.from('Exif\x00\x00', 'latin1'), t]);
+};
+const realJpeg = ({
+  token = 'MRZZS4QL3FYEHPSC5NAJQ3M7TI', scan = 0x42, dqt = 0x10, icc = 0x20, orientation, order, xmp,
+} = {}) => Buffer.concat([
+  Buffer.from([0xff, 0xd8]),
+  seg(0xe0, 'JFIF\x00\x01\x01\x00\x00H\x00H\x00\x00'),
+  seg(0xe1, exif(token, { orientation, order })),
+  ...(xmp ? [seg(0xe1, `http://ns.adobe.com/xap/1.0/\x00${xmp}`)] : []),
+  seg(0xed, `Photoshop 3.0\x008BIM\x04\x25${token.slice(0, 16)}`),
+  seg(0xe2, Buffer.concat([Buffer.from('ICC_PROFILE\x00\x01\x01'), Buffer.alloc(32, icc)])),
+  seg(0xdb, Buffer.alloc(65, dqt)),
+  seg(0xc0, Buffer.from([8, 0x05, 0x14, 0x02, 0x56, 1, 1, 0x11, 0])),
+  seg(0xc4, Buffer.alloc(29, 0x01)),
+  seg(0xda, Buffer.from([1, 1, 0, 0, 0x3f, 0])),
+  Buffer.alloc(512, scan),
+  Buffer.from([0xff, 0xd9]),
+]);
+
+test('imageDigest ignores the per-upload Exif and IPTC segments, and nothing else', () => {
+  const base = imageDigest(realJpeg());
+  assert.match(base, /^[0-9a-f]{64}$/);
+  assert.equal(imageDigest(realJpeg({ token: 'A'.repeat(26) })), base, 'a re-upload of the same image');
+  assert.notEqual(imageDigest(realJpeg({ scan: 0x43 })), base, 'different scan data (pixels)');
+  const oneByte = realJpeg();
+  oneByte[oneByte.length - 100] ^= 1;
+  assert.notEqual(imageDigest(oneByte), base, 'one flipped bit in the scan');
+  assert.notEqual(imageDigest(realJpeg({ dqt: 0x11 })), base, 'different quantization');
+  assert.notEqual(imageDigest(realJpeg({ icc: 0x21 })), base, 'a different colour profile');
+  const cut = realJpeg().subarray(0, 60);
+  assert.notEqual(imageDigest(cut), base, 'a truncated file hashes whole and never matches');
+  assert.equal(imageDigest(cut), imageDigest(Buffer.from(cut)), 'and is still deterministic');
+  assert.notEqual(imageDigest(Buffer.from('not a jpeg')), base);
+});
+
+test('imageDigest hashes an APP1 that could turn the picture: Exif orientation, XMP, or Exif that does not parse', () => {
+  const base = imageDigest(realJpeg());
+  // Orientation 1 is "as stored": the same picture, so still a carry.
+  assert.equal(imageDigest(realJpeg({ orientation: 1 })), base);
+  assert.equal(imageDigest(realJpeg({ order: 'II', token: 'B'.repeat(26) })), base, 'little-endian Exif parses too');
+  // A browser rotates <img> by Exif orientation, so reviewed pins would
+  // land on the wrong content: never the same digest, in either byte order,
+  // and not even between two re-uploads with the same rotation.
+  for (const order of ['MM', 'II']) {
+    assert.notEqual(imageDigest(realJpeg({ orientation: 6, order })), base, `orientation 6 (${order})`);
+    assert.notEqual(imageDigest(realJpeg({ orientation: 6, order })), imageDigest(realJpeg({ orientation: 6, order, token: 'C'.repeat(26) })));
+  }
+  assert.notEqual(imageDigest(realJpeg({ orientation: 3 })), imageDigest(realJpeg({ orientation: 8 })));
+  assert.notEqual(imageDigest(realJpeg({ xmp: '<x:xmpmeta><tiff:Orientation>6</tiff:Orientation></x:xmpmeta>' })), base, 'XMP is hashed');
+  // Exif whose IFD0 points outside the segment is hashed, not trusted.
+  const broken = realJpeg();
+  const at = broken.indexOf('Exif\x00\x00MM', 0, 'latin1') + 10;
+  broken.writeUInt32BE(0xfffffff0, at);
+  assert.notEqual(imageDigest(broken), base, 'unparseable Exif');
+});
+
+// ------------------------------------------------------- the snapshot script
+
+test('tour-snapshot.mjs: a snapshot file that does not parse stops every mode before any fetch or model call', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tours-snapshot-'));
+  try {
+    const file = join(dir, 'tours.snapshot.json');
+    assert.deepEqual(readSnapshotFile(file), { data: {} }, 'no file yet: a first run');
+    writeFileSync(file, '{"6801322941": {"tour": {}}}\n');
+    assert.deepEqual(readSnapshotFile(file), { data: { 6801322941: { tour: {} } } });
+    // A merge conflict, a hand edit's trailing comma, the wrong shape: each
+    // used to read as {}, and the next --carry or --only run wrote back a
+    // file without the reviewed tours.
+    for (const bad of ['{\n<<<<<<< HEAD\n"1": {}\n=======\n}\n', '{"6801322941": {},}', '[]', 'null', '']) {
+      writeFileSync(file, bad);
+      const { data, error } = readSnapshotFile(file);
+      assert.equal(data, undefined, JSON.stringify(bad));
+      assert.match(error, /tours\.snapshot\.json/, JSON.stringify(bad));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // The script reads the file first in every mode and returns on null.
+  const src = readFileSync(new URL('../scripts/tour-snapshot.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const \{ data, error \} = readSnapshotFile\(\);\n\s*if \(!error\) return data;\n[^\n]*console\.error/);
+  for (const mode of ['check', 'carry', 'generate']) {
+    const body = src.slice(src.indexOf(`async function ${mode}(`));
+    const read = body.indexOf('= readSnapshot();');
+    assert.ok(read > 0, mode);
+    assert.match(body.slice(read), /^= readSnapshot\(\);\n\s*if \(!(?:data|out)\) return 1;/, mode);
+    for (const later of ['listTourApps(', 'loadEnvFile(', 'generateTour(', 'carryForward(']) {
+      const at = body.indexOf(later);
+      assert.ok(at === -1 || at > read, `${mode}: ${later} before the snapshot is read`);
+    }
+  }
+});
+
+// Toehold's 1.1 release: the same four images under new URLs (new upload
+// tokens), as all 53 screenshots of the November 2026 releases were.
+const RELEASED_SHOTS = ['01-reading', '02-technique', '03-notes', '05-gentle', '04-tough'].map((n) => shotUrl('toe2', n));
+const released = (over = {}) => [appOf(TOEHOLD, 'Toehold: Sudoku Explained', RELEASED_SHOTS, { version: '1.1', ...over }), ...CATALOG.slice(1)];
+const NEW_KEY = () => tourKey(TOEHOLD, '1.1', selectShots(released()[0]));
+
+/** A reviewed entry for the 1.0 key, with one callout removed in review. */
+function reviewedEntry() {
+  const snap = snapshotTour(KEY());
+  snap[TOEHOLD].tour.callouts.pop();
+  snap[TOEHOLD].tour.dropped = { count: 1, reasons: { 'removed in review': 1 } };
+  return snap;
+}
+
+/** Serve realJpeg per URL, with the upload's own token in APP1 the way
+ *  Apple's are. `changed` names a 1.1 filename whose pixels differ. */
+function serveImages({ changed = null, fail = false, rotated = null } = {}) {
+  const fetches = [];
+  _setFetcherForTests(async (url) => {
+    fetches.push(url);
+    if (fail) throw new Error('mzstatic 503');
+    const isNew = url.includes('/toe2-');
+    const name = url.split('/').at(-2).replace(/\.png$/, '');
+    return jpegResponse(realJpeg({
+      token: isNew ? 'NEWTOKEN000000000000000000' : 'OLDTOKEN000000000000000000',
+      scan: isNew && name === changed ? 0x99 : 0x42,
+      // Same pixels, re-uploaded with an Exif rotation: browsers turn it.
+      ...(isNew && name === rotated ? { orientation: 6 } : {}),
+    }));
+  });
+  return fetches;
+}
+
+test('carry: a release with image-identical screenshots serves the reviewed tour on the new key, no model call', async () => {
+  const snap = reviewedEntry();
+  setup({ catalog: released(), snapshot: snap });
+  const fetches = serveImages();
+  const hit = await lookupTour(TOEHOLD, NEW_KEY());
+  assert.equal(hit.state, 'hit');
+  assert.equal(hit.source, 'snapshot');
+  const { tour, receipt } = hit;
+  assert.deepEqual(Object.keys(tour), ['appId', 'name', 'version', 'tourKey', 'shots', 'shotDigests', 'callouts', 'dropped']);
+  assert.equal(tour.tourKey, NEW_KEY());
+  assert.equal(tour.version, '1.1');
+  assert.deepEqual(tour.shots, selectShots(released()[0]).map((url) => ({ url })), 'the current URLs');
+  assert.deepEqual(tour.shotDigests, Array(4).fill(imageDigest(realJpeg())));
+  assert.deepEqual(tour.callouts, snap[TOEHOLD].tour.callouts, 'the reviewed pins, unchanged');
+  assert.deepEqual(tour.dropped, { count: 1, reasons: { 'removed in review': 1 } }, 'the review record kept');
+  const { carriedFrom, ...bill } = receipt;
+  assert.deepEqual(bill, snap[TOEHOLD].receipt, 'the original receipt');
+  assert.equal(carriedFrom.tourKey, KEY());
+  assert.equal(carriedFrom.version, '1.0');
+  assert.match(carriedFrom.on, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(fetches.length, 8, 'an entry without shotDigests: 4 old + 4 current screenshots');
+
+  // Settled per key: the next visitor costs no fetch, and POST serves it too.
+  const { result, events } = await run({ appId: TOEHOLD });   // no ai: would be NO_KEY
+  assert.equal(result.source, 'snapshot');
+  assert.deepEqual(trace(events), ['tour', 'done']);
+  assert.equal(fetches.length, 8);
+  const res = await get(`/api/tour?app=${TOEHOLD}&key=${encodeURIComponent(NEW_KEY())}`);
+  assert.equal(res.headers['cache-control'], 'public, s-maxage=86400', 'reviewed, so edge-cached like any snapshot');
+});
+
+test('carry: recorded shotDigests mean only the current screenshots are fetched', async () => {
+  const snap = reviewedEntry();
+  snap[TOEHOLD].tour.shotDigests = Array(4).fill(imageDigest(realJpeg({ token: 'ANOTHERUPLOAD0000000000000' })));
+  setup({ catalog: released(), snapshot: snap });
+  const fetches = serveImages();
+  assert.equal((await lookupTour(TOEHOLD, NEW_KEY())).source, 'snapshot');
+  assert.equal(fetches.length, 4);
+  assert.ok(fetches.every((u) => u.includes('/toe2-')));
+});
+
+test('carry: a changed screenshot, a changed count or a lost quote means no carry', async () => {
+  setup({ catalog: released(), snapshot: reviewedEntry() });
+  serveImages({ changed: '03-notes' });
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'screenshot 3 changed' });
+
+  // Identical scan data, but an Exif orientation now turns the picture.
+  setup({ catalog: released(), snapshot: reviewedEntry() });
+  serveImages({ rotated: '03-notes' });
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'screenshot 3 changed' });
+
+  const reworded = DESC.replace('Eleven named techniques', 'Twelve named techniques');
+  setup({ catalog: released({ description: reworded }), snapshot: reviewedEntry() });
+  serveImages();
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  const lost = await carryForward(await tourApp(TOEHOLD));
+  assert.equal(lost.entry, undefined);
+  assert.equal(lost.reason, '1 reviewed callout(s) no longer ground: quote not in listing');
+
+  const three = [appOf(TOEHOLD, 'Toehold: Sudoku Explained', RELEASED_SHOTS.slice(0, 3), { version: '1.1' })];
+  setup({ catalog: three, snapshot: reviewedEntry() });
+  const fetches = serveImages();
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: '4 screenshots then, 3 now' });
+  assert.equal((await lookupTour(TOEHOLD, (await tourApp(TOEHOLD)).tourKey)).state, 'miss');
+  assert.equal(fetches.length, 0, 'decided before any fetch');
+
+  // Store order counts: the same images, two of them swapped.
+  const swapped = [RELEASED_SHOTS[1], RELEASED_SHOTS[0], ...RELEASED_SHOTS.slice(2)];
+  setup({ catalog: [appOf(TOEHOLD, 'Toehold: Sudoku Explained', swapped, { version: '1.1' })], snapshot: reviewedEntry() });
+  _setFetcherForTests(async (url) => jpegResponse(realJpeg({ scan: url.includes('01-reading') ? 0x01 : 0x42 })));
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'screenshot 1, 2 changed' });
+});
+
+test('carry: a reviewed tour with an unpinned screenshot still carries (review outranks the pass rule)', async () => {
+  const snap = snapshotTour(KEY());
+  snap[TOEHOLD].tour.callouts = snap[TOEHOLD].tour.callouts.filter((c) => c.shot !== 0);   // like Homefolio
+  setup({ catalog: released(), snapshot: snap });
+  serveImages();
+  const hit = await lookupTour(TOEHOLD, NEW_KEY());
+  assert.equal(hit.source, 'snapshot');
+  assert.equal(hit.tour.callouts.length, 6);
+});
+
+test('carry: a reviewed carry outranks an unreviewed live run cached for the same key', async () => {
+  setup({ catalog: released(), snapshot: reviewedEntry() });
+  serveImages();
+  const live = await run({ appId: TOEHOLD, fresh: true }, fakeAI([reply({ callouts: goodCallouts(4) })]));
+  assert.equal(live.result.source, 'live', 'fresh:true never carries');
+  const hit = await lookupTour(TOEHOLD, NEW_KEY());
+  assert.equal(hit.source, 'snapshot');
+  assert.equal(hit.tour.callouts.length, 7);
+});
+
+test('carry: a failed fetch is retried a minute later, not on every request', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  let clock = Date.now();
+  t.mock.method(Date, 'now', () => clock);
+  setup({ catalog: released(), snapshot: reviewedEntry() });
+  const failing = serveImages({ fail: true });
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  const tried = failing.length;
+  assert.ok(tried > 0);
+  assert.equal(warn.mock.callCount(), 1);
+  clock += 30_000;
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  assert.equal(failing.length, tried, 'no refetch within the minute');
+
+  const fetches = serveImages();
+  clock += 30_000;
+  assert.equal((await lookupTour(TOEHOLD, NEW_KEY())).source, 'snapshot', 'retried after it');
+  assert.equal(fetches.length, 8);
+});
+
+test('carry: an app with no reviewed entry fetches nothing, and an exact entry is not carried', async () => {
+  setup({ catalog: released(), snapshot: {} });
+  const fetches = serveImages();
+  assert.deepEqual(await lookupTour(TOEHOLD, NEW_KEY()), { state: 'miss' });
+  assert.equal(fetches.length, 0);
+
+  setup({ snapshot: snapshotTour(KEY()) });
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'already current' });
+  setup({ catalog: released(), snapshot: { [SNAKE]: snapshotTour(KEY())[TOEHOLD] } });
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'no reviewed tour' });
+  assert.deepEqual(await carryForward(await tourApp(SNAKE)), { reason: 'no reviewed tour' }, 'filed under the wrong app');
+});
+
 // ------------------------------------------------- live checks (no Gemini key)
 
 test('live: every visible app yields 3-4 valid shots in store order, and Streak Rings is hidden', async () => {
@@ -841,9 +1204,18 @@ test('live: every visible app yields 3-4 valid shots in store order, and Streak 
 
   const apps = await listTourApps();
   const ios = raw.filter((r) => !isHidden(r.trackId) && (r.kind === undefined || r.kind === 'software'));
-  assert.equal(apps.length, ios.length,
-    'every iOS app but the hidden one is in the tour (none has too few screenshots)');
-  assert.ok(!apps.some((a) => raw.find((r) => r.trackId === a.appId)?.kind === 'mac-software'), 'no Mac app (Stderr) in the tour');
+  // The tour frames phones, so it counts iPhone screenshots only. An
+  // iPad-only listing has none (Salon Turns, 2026-11-17: screenshotUrls [],
+  // 5 ipadScreenshotUrls, no iPhone in supportedDevices).
+  const phone = ios.filter((r) => (r.screenshotUrls?.length ?? 0) >= MIN_SHOTS);
+  assert.deepEqual(apps.map((a) => a.appId), phone.map((r) => r.trackId),
+    `every iOS app with ${MIN_SHOTS}+ iPhone screenshots but the hidden one is in the tour, in catalog order`);
+  for (const r of ios.filter((x) => !phone.includes(x))) {
+    assert.equal(r.screenshotUrls?.length ?? 0, 0, `${r.trackName} has a few iPhone screenshots: tour it or say why not`);
+    assert.ok((r.ipadScreenshotUrls?.length ?? 0) > 0, `${r.trackName}: left out, and not an iPad app either`);
+    assert.ok(!(r.supportedDevices ?? []).some((d) => d.startsWith('iPhone')), `${r.trackName}: left out, but runs on iPhone`);
+  }
+  assert.ok(!apps.some((a) => raw.find((r) => r.trackId === a.appId)?.kind === 'mac-software'), 'no Mac-only listing in the tour');
   assert.ok(!apps.some((a) => a.appId === STREAK));
   for (const app of apps) {
     const r = raw.find((x) => x.trackId === app.appId);

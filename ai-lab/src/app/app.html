@@ -1,22 +1,26 @@
 <div class="lab">
   <header>
     <div class="brand">
-      <span class="logo">✦</span>
+      <span class="logo" aria-hidden="true">✦</span>
       <div>
         <h1>John's AI Lab</h1>
+        <p class="byline">by John Doan · indie iOS &amp; web developer</p>
         <p>Agents on Google Gemini · live App Store data · built in Angular</p>
       </div>
     </div>
-    <nav class="stages">
-      @for (s of stages; track s.id) {
+    <nav class="stages" [class.crowded]="shownStages().length > 5" aria-label="Lab stages">
+      @for (s of shownStages(); track s.id) {
         <button
+          type="button"
           class="stage"
           [class.active]="active() === s.id"
           [class.soon]="!s.live"
           [disabled]="!s.live"
-          (click)="open(s.id)"
+          [attr.aria-pressed]="active() === s.id"
+          (click)="pick(s.id)"
         >
           <span class="stage-title">{{ s.title }}</span>
+          <span class="stage-tag">{{ s.technique }}</span>
           <span class="stage-blurb">{{ s.live ? s.blurb : 'Launching soon' }}</span>
         </button>
       }
@@ -49,14 +53,27 @@
         } @loading (minimum 200ms) {
           <p class="stage-loading">Loading the tour…</p>
         }
+      } @else if (stage.live && stage.kind === 'traps') {
+        <!-- Deferred like the tour. The card only exists once GET /api/trap
+             reports a complete, reviewed capture. -->
+        @defer (on immediate) {
+          <app-ran-and-lied />
+        } @loading (minimum 200ms) {
+          <p class="stage-loading">Loading Ran and Lied…</p>
+        }
       }
+      <!-- A new kind of stage gets one more @else if branch above, keyed on
+           its LabStage.kind; @defer it like the tour so it costs the first
+           load nothing. -->
     }
   </main>
 
   <footer>
-    <span>The API key stays server-side; the browser only ever sees answers.</span>
-    <a href="https://apps.apple.com/us/developer/john-doan/id6771974020" target="_blank" rel="noopener">
-      My apps on the App Store ↗
-    </a>
+    <span class="note">The API key stays server-side; the browser only ever sees answers.</span>
+    <nav class="links" aria-label="John Doan's links">
+      <a href="https://jdoan5.github.io/" target="_blank" rel="noopener">Portfolio <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/jdoan5/Angular/tree/main/ai-lab" target="_blank" rel="noopener">Source <span aria-hidden="true">↗</span></a>
+      <a href="https://apps.apple.com/us/developer/john-doan/id6771974020" target="_blank" rel="noopener">App Store <span aria-hidden="true">↗</span></a>
+    </nav>
   </footer>
 </div>

@@ -3,15 +3,29 @@ import { AgentChat } from './components/agent-chat/agent-chat';
 import { MissionMaker } from './components/mission-maker/mission-maker';
 import { ScreenshotTour } from './components/screenshot-tour/screenshot-tour';
 import type { TourStarter } from './components/screenshot-tour/screenshot-tour';
+import { RanAndLied } from './components/ran-and-lied/ran-and-lied';
+// The gate lives in its own small file: anything else imported from
+// ran-and-lied.ts here would pull the deferred stage into the first load.
+import { trapsReady } from './components/ran-and-lied/trap-api';
 
+/** One card in the header. A new stage is one entry in App.stages, plus one
+ *  branch in app.html's <main> if it brings a new kind. */
 interface LabStage {
+  /** The ?stage= share-link value: keep it stable if the title changes. */
   id: string;
   title: string;
+  /** The Gemini technique on show, in a few words (the card's tag). */
+  technique: string;
   blurb: string;
   live: boolean;
-  kind: 'chat' | 'mission' | 'tour';
+  kind: 'chat' | 'mission' | 'tour' | 'traps';
   description: string;
   starters: string[];
+  /** Optional gate for a stage that must stay out of sight (no card at all,
+   *  not "Launching soon") until its data is ready. Called once at startup;
+   *  the card appears when it resolves true, and a ?stage= link that asked
+   *  for it opens it then. A rejection keeps it hidden. */
+  ready?: () => Promise<boolean>;
 }
 
 // One app per corner of the catalog: a puzzle, a kids' game, a home tool and
@@ -40,15 +54,18 @@ function shareLink(): { stage: string | null; app: number | null } {
 
 @Component({
   selector: 'app-root',
-  imports: [AgentChat, MissionMaker, ScreenshotTour],
+  imports: [AgentChat, MissionMaker, ScreenshotTour, RanAndLied],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App implements AfterViewInit {
+  // The first entry is the default stage: it opens without ?stage= and
+  // must never be gated.
   readonly stages: LabStage[] = [
     {
       id: 'guess',
       title: 'Guess My App',
+      technique: 'hidden state',
       blurb: 'Twenty questions against my live App Store catalog',
       live: true,
       kind: 'chat',
@@ -56,7 +73,7 @@ export class App implements AfterViewInit {
         "I've secretly dealt one of my published iOS apps. Ask yes/no questions to narrow it down, then guess the name. The host answers from live App Store data with the app's name redacted out of it — it genuinely does not know the answer, so it cannot let it slip. Only the server can confirm your guess.",
       // Each starter must split the live catalog. "Does it cost anything?"
       // (all free) and "Was it released this year?" (all 2026, and the host
-      // is never told the date) got one answer for all 15 apps and wasted a
+      // is never told the date) got one answer for every app and wasted a
       // counted question. Recheck against the lookup when the catalog grows.
       starters: [
         'Is it a game?',
@@ -68,11 +85,14 @@ export class App implements AfterViewInit {
     {
       id: 'reviews',
       title: 'App Review Analyst',
+      technique: 'streamed tool-calling loop',
       blurb: 'The habit-app market my Streak Rings competes in, from my own lakehouse',
       live: true,
       kind: 'chat',
+      // No "daily": the export stalls whenever the Databricks workspace
+      // sleeps. The trace shows the snapshot's as-of date instead.
       description:
-        "John's apps are too new to have reviews worth analyzing, so this agent studies the market his Apple Watch habit tracker Streak Rings competes in. It reads the daily gold snapshot of Review Radar, his Databricks lakehouse of App Store reviews for five habit apps, plus their live written reviews. The tools do the math and the agent cites its sources; watch every tool call stream in live.",
+        "John's apps are too new to have reviews worth analyzing, so this agent studies the market his Apple Watch habit tracker Streak Rings competes in. It reads the gold snapshot of Review Radar, his Databricks lakehouse of App Store reviews for five habit apps, plus their live written reviews. The tools do the math and the agent cites its sources; watch every tool call stream in live.",
       // Each starter maps to data that exists today: version drops come from
       // the gold snapshot's rating_by_version, complaints from the live feed,
       // the Finch gap from the overview's written-review vs store averages.
@@ -87,6 +107,7 @@ export class App implements AfterViewInit {
     {
       id: 'concierge',
       title: 'Portfolio Concierge',
+      technique: 'grounded answers',
       blurb: 'Ask anything about my apps — grounded answers, right app picks',
       live: true,
       kind: 'chat',
@@ -102,6 +123,7 @@ export class App implements AfterViewInit {
     {
       id: 'missions',
       title: 'Math Mission Maker',
+      technique: 'schema-validated output',
       blurb: 'Playable missions from schema-validated JSON',
       live: true,
       kind: 'mission',
@@ -111,6 +133,7 @@ export class App implements AfterViewInit {
     {
       id: 'tour',
       title: 'Screenshot Tour',
+      technique: 'image input',
       blurb: 'Gemini reads my real App Store screenshots and pins what each screen does',
       live: true,
       kind: 'tour',
@@ -118,29 +141,72 @@ export class App implements AfterViewInit {
         "Pick one of my apps and Gemini looks at its real App Store screenshots, then pins what each screen does. Every pin has to quote my store description word for word — my server checks each quote against the listing and each box against the image before anything is drawn, and the footer says how many pins made it. Tap a pin to see the sentence it's grounded in.",
       starters: TOUR_STARTERS.map((s) => s.label),
     },
+    {
+      // The id stays 'traps' whatever the stage is called, so ?stage=traps
+      // links survive a rename.
+      id: 'traps',
+      title: 'Ran and Lied',
+      technique: 'code execution',
+      blurb: 'Guess what short Python prints, then see Gemini read it and run it',
+      live: true,
+      kind: 'traps',
+      description: '',
+      starters: [],
+      // No card at all until GET /api/trap says a complete capture, reviewed
+      // by John, is committed (agent-core/traps.mjs decides).
+      ready: trapsReady,
+    },
   ];
 
   readonly tourStarters = TOUR_STARTERS;
+  private readonly defaultStage = this.stages[0].id;
+
+  /** Gated stages whose ready() said yes. */
+  private readonly unlocked = signal<ReadonlySet<string>>(new Set());
+  readonly shownStages = computed(() =>
+    this.stages.filter((s) => !s.ready || this.unlocked().has(s.id))
+  );
 
   private readonly link = shareLink();
-  readonly active = signal(
-    this.stages.some((s) => s.live && s.id === this.link.stage) ? this.link.stage! : 'guess'
-  );
-  readonly activeStage = computed(() => this.stages.find((s) => s.id === this.active()));
+  readonly active = signal(this.canOpen(this.link.stage) ? this.link.stage! : this.defaultStage);
+  readonly activeStage = computed(() => this.shownStages().find((s) => s.id === this.active()));
 
   /** The tour's open app: seeded from a share link, then kept so coming back
    *  to the tab reopens it (the component is rebuilt on every visit). */
   readonly tourApp = signal<number | null>(this.link.stage === 'tour' ? this.link.app : null);
 
+  /** Set by the first card click, so a gate that opens late never pulls the
+   *  visitor off a stage they chose. */
+  private picked = false;
+
+  constructor() {
+    for (const s of this.stages) {
+      const ready = s.ready;
+      if (!ready) continue;
+      // Async from the first step, so a gate that throws can't stop the app.
+      Promise.resolve().then(() => ready()).then(
+        (ok) => {
+          if (!ok) return;
+          this.unlocked.update((ids) => new Set(ids).add(s.id));
+          if (this.link.stage === s.id && !this.picked && this.canOpen(s.id)) {
+            this.open(s.id);
+            setTimeout(() => this.revealActiveCard());
+          }
+        },
+        () => { /* stays hidden */ }
+      );
+    }
+  }
+
   // On a phone the stage cards scroll sideways, and a share link opens the
   // last one, off the end of the row. (Not afterNextRender: it added 2.8 kB.)
   ngAfterViewInit(): void {
-    document.querySelector('.stage.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.revealActiveCard();
   }
 
-  open(stageId: string): void {
-    this.active.set(stageId);
-    this.syncUrl();
+  pick(stageId: string): void {
+    this.picked = true;
+    this.open(stageId);
   }
 
   onTourApp(appId: number): void {
@@ -148,16 +214,30 @@ export class App implements AfterViewInit {
     this.syncUrl();
   }
 
-  /** Keep the address bar a working share link for the open tour, and drop
-   *  it on other tabs so a copied URL never reopens a tab you left. Other
-   *  query params (utm_*) are left alone. */
+  private open(stageId: string): void {
+    this.active.set(stageId);
+    this.syncUrl();
+  }
+
+  private canOpen(id: string | null): boolean {
+    return this.shownStages().some((s) => s.live && s.id === id);
+  }
+
+  private revealActiveCard(): void {
+    document.querySelector('.stage.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** Keep the address bar a working share link to the open stage (and the
+   *  tour's open app), so any stage can be shared. The default stage needs
+   *  no ?stage=. Other query params (utm_*) are left alone. */
   private syncUrl(): void {
     try {
       const url = new URL(location.href);
       url.searchParams.delete('stage');
       url.searchParams.delete('app');
-      if (this.active() === 'tour') {
-        url.searchParams.set('stage', 'tour');
+      const stage = this.active();
+      if (stage !== this.defaultStage) url.searchParams.set('stage', stage);
+      if (stage === 'tour') {
         const app = this.tourApp();
         if (app !== null) url.searchParams.set('app', String(app));
       }

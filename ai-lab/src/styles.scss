@@ -36,10 +36,31 @@ body {
     sans-serif;
 }
 
+/* Read by screen readers, never shown: live-region text and labels that
+   would only repeat what the eye already gets. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Focused only by script, as a place for focus to land when the button
+   that had it goes away (a chat starter, a Mission phase change). */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
 /* Tool trace steps (⚙ tool (args) → summary), shared by every stage that
-   streams tool calls. Same values as agent-chat's scoped copy, so that copy
-   can go; Screenshot Tour relies on these (it sits at the 4 kB component-
-   style budget). Scoped under .trace so the short class names can't leak. */
+   streams tool calls (agent-chat and Screenshot Tour, which sits at the
+   4 kB component-style budget). Scoped under .trace so the short class
+   names can't leak. No opacity on args or the dim summary: at 0.78rem they
+   fell below 4.5:1 contrast. */
 .trace .step {
   font-size: 0.78rem;
   color: var(--dim);
@@ -63,7 +84,6 @@ body {
   }
 
   .args {
-    opacity: 0.8;
     margin-left: 4px;
   }
 
@@ -71,7 +91,6 @@ body {
     margin-left: 6px;
 
     &.dim {
-      opacity: 0.7;
       font-style: italic;
     }
   }
@@ -90,8 +109,20 @@ body {
   }
 }
 
+/* Reduced motion. The tour manages its own motion, so the blanket rule
+   covers the other stages only; the shared trace rules apply everywhere. */
 @media (prefers-reduced-motion: reduce) {
-  .trace .step {
+  .trace .step,
+  .trace .step.running .gear {
     animation: none;
+  }
+
+  app-agent-chat,
+  app-mission-maker {
+    &,
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }

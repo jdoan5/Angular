@@ -147,7 +147,13 @@ export async function catalogApps() {
   return frozenApps;
 }
 
-/** All published apps for the developer account. */
+// Newest release first, ties in store order (sort is stable). "What did John
+// ship lately?" is read off the top of the list, and the profile no longer
+// names the newest apps: its hard-coded line still named Stderr and Clean
+// Sheet PDF after three newer apps had shipped.
+const newestFirst = (a, b) => String(b.released ?? '').localeCompare(String(a.released ?? ''));
+
+/** All published apps for the developer account, newest release first. */
 export async function listMyApps() {
   const { results } = await catalogLookup();
   // Mapped fresh per call so a caller mutating its copy can't corrupt the cache.
@@ -161,8 +167,18 @@ export async function listMyApps() {
     released: r.releaseDate,
     lastUpdated: r.currentVersionReleaseDate,
     url: r.trackViewUrl,
-  }));
+  })).sort(newestFirst);
   return { developerId: DEVELOPER_ID, count: apps.length, apps };
+}
+
+/** True when a listing names iPad devices and no iPhone: the app does not
+ *  run on iPhone at all (Salon Turns). Only this one fact is derived from
+ *  supportedDevices. It is no guide to what an app is made for: watch-only
+ *  Streak Rings lists iPhone and iPad devices too. */
+export function isIPadOnly(supportedDevices) {
+  if (!Array.isArray(supportedDevices)) return false;
+  const has = (prefix) => supportedDevices.some((d) => typeof d === 'string' && d.startsWith(prefix));
+  return has('iPad') && !has('iPhone');
 }
 
 /** Store metadata for one app. */
@@ -191,6 +207,10 @@ export async function getAppDetails({ appId }) {
     lastUpdated: r.currentVersionReleaseDate,
     sizeMB: r.fileSizeBytes ? +(r.fileSizeBytes / 1e6).toFixed(1) : null,
     minimumOsVersion: r.minimumOsVersion,
+    // Salon Turns says "Requires an iPad" only in its last line, past the
+    // 1200 characters above, so without this the Concierge and the Guess
+    // host both read it as an iPhone app.
+    iPadOnly: isIPadOnly(r.supportedDevices),
     url: r.trackViewUrl,
   };
 }
@@ -244,11 +264,11 @@ export function getDeveloperProfile() {
     alsoLearning: 'Java Spring Boot (REST APIs, OAuth2), Terraform',
     webApps: [
       { name: 'Personal Budget Planner', kind: 'Angular web app', note: 'income and expense tracking with per-category monthly budgets and a donut-chart dashboard, runs fully in the browser (localStorage)' },
-      { name: 'Hangman Encyclopedia', kind: 'Angular web app', note: 'hangman plus a collectible encyclopedia of fact-checked entries' },
-      { name: 'Review Radar', kind: 'Angular web app over a Databricks lakehouse', note: 'dashboard of App Store review aggregates, fed by a bronze/silver/gold medallion pipeline in Databricks; a GitHub Action refreshes the committed gold snapshot daily. Aggregates only by design — no review text, no author names. Charts are hand-rolled SVG, no chart library' },
+      { name: 'Hangman Encyclopedia', kind: 'Angular web app', note: 'hangman plus a collectible encyclopedia of fact-checked entries, and a daily entry that is the same for everyone' },
+      { name: 'Review Radar', kind: 'Angular web app over a Databricks lakehouse', note: 'dashboard of App Store review aggregates, fed by a bronze/silver/gold medallion pipeline in Databricks; a GitHub Action refreshes the committed gold snapshot daily while the free Databricks workspace is awake, and the dashboard shows the snapshot date. Aggregates only by design — no review text, no author names. Charts are hand-rolled SVG, no chart library' },
       { name: "John's AI Lab", kind: 'Angular + Gemini agents', note: 'this very app — agents with live App Store tools on Google Gemini. The deployed lab runs on Vertex AI with an express key; the same code also supports a plain AI Studio key, or keyless Vertex through Application Default Credentials (Workload Identity when it runs on GKE), selected by environment variable with no code change' },
     ],
-    iosAppsNote: 'The authoritative list of published iOS apps (names, ratings, versions) comes from the list_my_apps tool — always prefer it over memory. appNotes below adds the "what it is and who it is for" that store metadata does not carry. It was written against the apps published by October 2026, so an app released later may be missing: fall back to get_app_details for any app it does not list.',
+    iosAppsNote: 'The authoritative list of published iOS apps (names, ratings, versions) comes from the list_my_apps tool — always prefer it over memory. appNotes below adds the "what it is and who it is for" that store metadata does not carry. It is written by hand and can trail the store, so an app list_my_apps shows without a note is newer than the notes: fall back to get_app_details for it. list_my_apps lists the newest release first, with its released date.',
     // Every claim below is checked against the app's live store description.
     // The Concierge repeats these to visitors as fact, and an unchecked note
     // told them Streak Rings had an iPhone app and iCloud sync — the store copy
@@ -258,12 +278,14 @@ export function getDeveloperProfile() {
     // layouts, resume attachments, iCloud sync) that their descriptions do not
     // mention, and Tabwise's notes say it syncs through iCloud while its
     // description says records never leave the device. A note states neither
-    // side of that. All 15 checked against their descriptions 2026-09-24; Clean
-    // Sheet PDF and Stderr added 2026-10-23. Learn English 2.5.0 and VietFix 1.2
-    // added content their descriptions still leave out, so their notes give no
-    // counts that change between versions (re-checked 2026-10-23).
+    // side of that. First checked 2026-09-24; Clean Sheet PDF and Stderr added
+    // 2026-10-23; every note re-checked against its US listing 2026-12-01, when
+    // Stand Study, Salon Turns and Moonshield were added. Release notes keep
+    // adding content their descriptions leave out (VietFix 1.4 added a
+    // sentence pattern to the "13" its note used to quote), so no note gives
+    // a count that changes between versions.
     appNotes: [
-      { name: 'VietFix English', appId: 6796511772, note: 'English for Vietnamese speakers, explained in Vietnamese and built around the common mistakes Vietnamese speakers really make, each showing the wrong sentence, the right one, and the Vietnamese habit that produced it. Also 13 sentence patterns compared with Vietnamese, grammar topics from beginner to intermediate, and vocabulary with IPA and American-English audio; it only makes sense to someone who speaks Vietnamese' },
+      { name: 'VietFix English', appId: 6796511772, note: 'English for Vietnamese speakers, explained in Vietnamese and built around the common mistakes Vietnamese speakers really make, each showing the wrong sentence, the right one, and the Vietnamese habit that produced it. Also core sentence patterns compared directly with Vietnamese, grammar topics from beginner to intermediate, and vocabulary with IPA and American-English audio; it only makes sense to someone who speaks Vietnamese' },
       { name: 'Homefolio: Home Inventory', appId: 6806631158, note: 'Private home inventory for insurance claims: photograph belongings room by room with values, brands, serial numbers, receipts and warranty dates, then export a claim-ready Personal Property Inventory PDF for an adjuster, with no page cap and no watermark. No account; it syncs only through your own iCloud across iPhone, iPad and Mac' },
       { name: 'Toehold: Sudoku Explained', appId: 6801322941, note: 'Sudoku whose help explains a technique instead of filling in a square: a live panel lists the techniques available on the board right now (what to look for, not where), and tapping one shows the cells that make it true with a one-sentence reason. Eleven named techniques, difficulty graded by the hardest technique a puzzle requires rather than by clue count, and every puzzle checked to have exactly one solution reachable by logic alone, never a guess' },
       { name: 'Price Trail: Drop Alerts', appId: 6792765641, note: 'Paste any product link (Amazon, Walmart, Best Buy, Target and most other stores) and it watches the price in the background, notifying you on any drop or when a target price is crossed. Compares the same product across stores side by side, charts price history, and gives an on-device "should you wait?" estimate with a confidence meter' },
@@ -281,16 +303,20 @@ export function getDeveloperProfile() {
       { name: 'Three in a Row Duel', appId: 6772803398, note: 'Tic-tac-toe with a named-player leaderboard (wins, losses, draws and win rate per person) for settling the household champion, played pass-and-play on one device or against the computer at Easy (random moves, suited to younger kids), Medium (blocks your wins and takes its own) or Unbeatable (full minimax search: you can draw but cannot win). Every match is recorded; its description calls it Tic Tac Toe' },
       { name: 'LCD Classic Snake', appId: 6773937059, note: 'Classic Snake with a green-on-black retro LCD look: swipe to steer, three difficulties worth 10, 20 or 40 points per food, and a top-10 leaderboard per difficulty for named players. Auto-pauses when you switch apps or lock the phone; no ads and no account' },
       { name: 'Clean Sheet PDF', appId: 6811386431, note: 'A private PDF tool whose redaction removes text rather than covering it: marking an area rebuilds the page as an image with that area painted out, the original words are never written into the new file, and the app re-reads its own output and refuses to save a document it cannot prove came out clean. It also reads PDFs, merges them, reorders and deletes pages, and exports pages as images or plain text; a redacted page becomes an image, so its text is no longer searchable. There is no networking code at all (no account, analytics, ads or cloud conversion), and no Word, Excel or PowerPoint conversion, by design' },
-      // Its description says iPhone, iPad and Mac, but the US listing the lab
-      // reads is a Mac app ('mac-software', no iOS devices) as of 2026-10-23,
-      // so the note says only what the listing supports.
-      { name: 'Stderr', appId: 6812832108, note: 'A developer tool for Java and Python: a catalogue of short programs, each with the output it actually produced when it was run and the belief that makes people write it that way, grouped by whether it refused to run or ran and lied. You search by pasting an error or output exactly as your terminal printed it, because search runs over the captured output; every output was captured from real runs, character for character. Free, with no account, ads, analytics, tracking or networking code. Its App Store listing is a Mac app' },
+      { name: 'Stderr', appId: 6812832108, note: 'A developer tool for Java and Python on iPhone, iPad and Mac: a catalogue of short programs, each with the output it actually produced when it was run and the belief that makes people write it that way, grouped by whether it refused to run or ran and lied. You search by pasting an error or output exactly as your terminal printed it, because search runs over the captured output; every output was captured from real runs, character for character. Free, with no account, ads, analytics, tracking or networking code' },
+      { name: 'Stand Study', appId: 6826496795, note: 'A pose timer for drawing figures from reference on paper, on iPhone and iPad: choose reference images and a plan, from quick gestures to long poses, untimed or custom, and it shows one figure at a time, counts down, chimes and moves on by itself. There is no canvas or brush; the drawing happens in your sketchbook. View aids (grayscale, notan, a grid, mirror), a compare mode that lays a photo of your drawing over the reference, and a session log. Includes a sample set of public-domain artworks from The Metropolitan Museum of Art (not endorsed by the museum), or use your own photos. Free, with no account, no ads and nothing collected, and it never goes online' },
+      // iPad-only: its listing names no iPhone devices and no iPhone
+      // screenshots, so it is also left out of the Screenshot Tour.
+      { name: 'Salon Turns', appId: 6818628510, note: "An iPad-only front-desk tool for salons that share walk-in clients among technicians by turn: it names who gets the next walk-in and why (fewest turns today, or the lowest service total; ties go to whoever has been free longest), counts a half service as half a turn, keeps requested clients separate, and needs a reason, plus the owner PIN once set, to give a walk-in out of turn. Corrections stay in the day's log crossed out, and a closing Tally per technician shares as CSV or PDF. Free, with no login, no internet connections and no client names or contact details; it is not payroll and moves no money. It does not run on iPhone" },
+      { name: 'Moonshield', appId: 6836062485, note: 'An original retro arcade game of quick taps and chain reactions, on iPhone and iPad: tap the sky and the nearest charged tower fires a shield pulse that blooms into a bubble, every meteor it shatters leaves an echo bubble that can catch the next, and you keep meteors off the colony domes. Tower charges refill over time, and between waves you pick an upgrade for the rest of the run. Classic is endless waves; Daily is one meteor shower a day, the same for every player, with no streak to keep. An Assist mode slows meteors and keeps its own scores. Free, with no ads, in-app purchases, accounts or tracking, and it never goes online' },
     ],
     highlights: [
       // Soccer 2026's live scores left this line when the World Cup ended.
       'Every app is free, with no ads, no tracking and no account; most also work fully offline, and some features need a connection, such as the store-price checks in Price Trail',
-      "The catalog spans language learning, US citizenship test prep, kids' math, personal finance, home inventory, health, productivity, PDF privacy, developer tools, shopping, sports and games",
-      'The newest releases are Stderr (a Mac developer tool for Java and Python) and Clean Sheet PDF (PDF redaction that removes text) — check list_my_apps for exact dates',
+      // "includes", not "spans": a list that stays true when the next app
+      // opens a new category. No "newest releases" line: list_my_apps puts
+      // the newest first, so the answer cannot go out of date.
+      "The catalog includes language learning, US citizenship test prep, kids' math, personal finance, home inventory, health, productivity, PDF privacy, developer tools, figure drawing, a salon front-desk tool, shopping, sports and games",
     ],
   };
 }
@@ -300,12 +326,12 @@ export function getDeveloperProfile() {
 export const toolRegistry = {
   get_developer_profile: {
     fn: getDeveloperProfile,
-    description: "Static profile of John Doan: tech stacks, web apps, portfolio and support links, and highlights. Use for questions about John, his skills, or non-App-Store projects.",
+    description: "Static profile of John Doan: tech stacks, web apps, portfolio and support links, notes on what each iOS app is for, and highlights. Use for questions about John, his skills, or non-App-Store projects.",
   },
-  list_my_apps: { fn: listMyApps, description: 'List all of John Doan\'s published App Store apps with ids, ratings and versions.' },
+  list_my_apps: { fn: listMyApps, description: 'List all of John Doan\'s published App Store apps with ids, ratings, versions and release dates, newest release first.' },
   get_app_details: {
     fn: getAppDetails,
-    description: "Get full App Store metadata for one of John's apps: description, ratings (lifetime and current version), version, release notes, size.",
+    description: "Get full App Store metadata for one of John's apps: description, ratings (lifetime and current version), version, release notes, size, and iPadOnly (true when it does not run on iPhone).",
     parameters: {
       type: 'OBJECT',
       properties: { appId: { type: 'NUMBER', description: 'The numeric App Store track id, from list_my_apps' } },

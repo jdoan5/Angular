@@ -206,6 +206,37 @@ test('source: as_of, age, the 2-day stale threshold, no snapshot-wide review dat
   assert.equal(sourceOf(s, true, at).fetch_error, true);
 });
 
+test('source: a stale snapshot states its age and dates in numbers; a week old is old', () => {
+  const s = fixture();
+  const at = Date.parse(s.generated_at);
+  const days = (n) => sourceOf(s, false, at + n * 86_400_000 + 3_600_000);
+
+  const fresh = days(1);
+  assert.equal(fresh.old, false);
+  assert.doesNotMatch(fresh.source_note, /days old/, 'a fresh copy carries no age warning');
+
+  const stale = days(3);
+  assert.equal(stale.age_days, 3);
+  assert.equal(stale.stale, true);
+  assert.equal(stale.old, false);
+  assert.match(stale.source_note, /This snapshot is 3 days old \(as of 2026-09-24\)/);
+  assert.match(stale.source_note, /from and to dates, never "recent", "current" or "the last N weeks"/);
+  assert.doesNotMatch(stale.source_note, /dormant\. Say how old/, 'the stronger wording waits for a week');
+
+  assert.equal(days(6).old, false);
+  const old = days(7);
+  assert.equal(old.old, true);
+  assert.equal(old.stale, true);
+  // The real case: exported Nov 6, read on Dec 1.
+  const nov = { ...s, generated_at: '2026-11-06T20:01:25Z' };
+  const dec = sourceOf(nov, false, Date.parse('2026-12-01T12:00:00Z'));
+  assert.equal(dec.age_days, 24);
+  assert.equal(dec.old, true);
+  assert.match(dec.source_note, /This snapshot is 24 days old \(as of 2026-11-06\): the daily refresh has stopped/);
+  assert.match(dec.source_note, /Say how old it is before giving any number from it/);
+  assert.match(dec.source_note, /Live reviews dated after 2026-11-06 are a later period/);
+});
+
 test('validateSnapshot rejects a snapshot missing its keys', () => {
   assert.throws(() => validateSnapshot({ generated_at: '2026-09-24T00:00:00Z', overview: [] }));
   assert.throws(() => validateSnapshot({ ...fixture(), generated_at: 'not a date' }));
@@ -384,7 +415,17 @@ const chunk = (parts, finishReason) => ({ candidates: [{ content: { role: 'model
 const fnCall = (name, args = {}) => ({ functionCall: { name, args } });
 function fakeAI(rounds) {
   let i = 0;
-  return { models: { async generateContentStream() { const c = rounds[i++]; return (async function* () { yield* c; })(); } } };
+  const requests = [];   // what the model was sent each round
+  return {
+    requests,
+    models: {
+      async generateContentStream(params) {
+        requests.push(structuredClone(params.contents));
+        const c = rounds[i++];
+        return (async function* () { yield* c; })();
+      },
+    },
+  };
 }
 
 test('trace: short names, plurals, gaps and reach read cleanly', async () => {
@@ -417,7 +458,7 @@ test('trace: short names, plurals, gaps and reach read cleanly', async () => {
       `Atoms: 4 versions, biggest drop 1.0.4 → 1.2.0 -1.34 (n=118→41), reviews to 2026-07-29${src}`,
       `HabitKit: 1 version, reviews to 2026-09-10${src}`,
       `HabitKit: not enough data for an 8-week trend, reviews to 2026-09-10${src}`,
-      `Habit Tracker: last 2 wk 3.5 (n=20) vs prior 4.75 (n=40), -1.25${src}`,
+      `Habit Tracker: 2026-09-07 to 2026-09-20 avg 3.5 (n=20) vs prior 4.75 (n=40), -1.25${src}`,
       'Finch: 0 reviews, page 1 (feed came back empty) · live App Store RSS',
       'HabitKit: 0 reviews, page 2, ≤2★, most helpful (none matched on this page) · live App Store RSS',
       `error: app must be one of: ${Object.keys(TRACKED).join('; ')}`,
@@ -429,6 +470,62 @@ test('trace: short names, plurals, gaps and reach read cleanly', async () => {
     _setLookupForTests(null);
     _resetCacheForTests();
   }
+});
+
+test('trace: an old snapshot shows its age and its windows by date, never "last N wk"', async () => {
+  // 25 days after the export, as the Nov 6 snapshot read on Dec 1.
+  _setClockForTests(() => Date.parse(fixture().generated_at) + 25 * 86_400_000 + 3_600_000);
+  _setFetcherForTests(async () => fixture());
+  _setLookupForTests(async () => ({ results: [] }));
+  _resetCacheForTests();
+  try {
+    const events = [];
+    const ai = fakeAI([
+      [chunk([fnCall('get_rating_trend', { app: HT, weeks: 2 }), fnCall('get_version_ratings', { app: KIT })])],
+      [chunk([{ text: 'Done.' }], 'STOP')],
+    ]);
+    await runAgentStream('reviews', [], 'hi', (e) => events.push(e), undefined, undefined, { ai });
+    const lines = events.filter((e) => e.type === 'tool-end').map((e) => e.summary);
+    const src = ' · gold snapshot, as of 2026-09-24, 25 days old';
+    assert.deepEqual(lines, [
+      `Habit Tracker: 2026-09-07 to 2026-09-20 avg 3.5 (n=20) vs prior 4.75 (n=40), -1.25${src}`,
+      `HabitKit: 1 version, reviews to 2026-09-10${src}`,
+    ]);
+    assert.ok(lines.every((l) => !/last \d+ wk|\(stale\)/.test(l)));
+
+    // What the model was handed: the age, the window dates and what to say.
+    const trend = ai.requests[1].at(-1).parts[0].functionResponse.response.result;
+    assert.equal(trend.age_days, 25);
+    assert.equal(trend.old, true);
+    assert.deepEqual([trend.recent.from, trend.recent.to], ['2026-09-07', '2026-09-20']);
+    assert.match(trend.source_note, /25 days old \(as of 2026-09-24\)/);
+    assert.match(trend.note, /not the latest weeks on the calendar/);
+
+    // A failed refresh on top of an old copy says both.
+    _setFetcherForTests(async () => { throw new Error('GitHub is down'); });
+    _resetCacheForTests({ keepCopy: true });
+    const events2 = [];
+    const ai2 = fakeAI([[chunk([fnCall('get_version_ratings', { app: KIT })])], [chunk([{ text: 'Done.' }], 'STOP')]]);
+    await runAgentStream('reviews', [], 'hi', (e) => events2.push(e), undefined, undefined, { ai: ai2 });
+    assert.deepEqual(events2.filter((e) => e.type === 'tool-end').map((e) => e.summary),
+      [`HabitKit: 1 version, reviews to 2026-09-10${src} (last good copy)`]);
+  } finally {
+    _setClockForTests(null);
+    _setFetcherForTests(null);
+    _setLookupForTests(null);
+    _resetCacheForTests();
+  }
+});
+
+test('prompt: the Analyst states a stale snapshot\'s age and dates, never "may be out of date"', () => {
+  const p = AGENTS.reviews.systemInstruction;
+  assert.match(p, /age_days/);
+  assert.match(p, /from\s+and to dates/);
+  assert.match(p, /"the last N\s+weeks"/);
+  assert.match(p, /never present\s+them as covering the same period/);
+  assert.doesNotMatch(p, /may be out of date/);
+  assert.doesNotMatch(p, /daily gold snapshot/, 'the snapshot is daily only while Databricks is awake');
+  assert.doesNotMatch(p, /\b\d+ apps\b/, 'no catalog count that goes stale');
 });
 
 // ------------------------------------------------------------------ cache
@@ -565,7 +662,11 @@ test('live: competitor reviews come back for the habit apps in both sorts, witho
       assert.ok(r.count <= 12);
       for (const review of r.reviews) {
         assert.deepEqual(Object.keys(review).sort(), ['date', 'rating', 'text', 'title', 'version'], name);
-        assert.ok(review.text.length <= 300);
+        // In code points, as clip() counts: an emoji is two UTF-16 units, so
+        // a clipped review with one in it measured 301 and failed CI on
+        // 2026-11-16.
+        const chars = Array.from(review.text).length;
+        assert.ok(chars <= 300, `${name} ${sort}: ${chars} code points`);
       }
     }
   }

@@ -15,7 +15,12 @@
     "test:radar": "node --test agent-core/radar.test.mjs",
     "test:tours": "node --test agent-core/tours.test.mjs",
     "tour:check": "node scripts/tour-snapshot.mjs --check",
-    "test:server": "node --test agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs && node agent-core/game.test.mjs"
+    "test:traps": "node --test agent-core/traps.test.mjs",
+    "trap:check": "node scripts/trap-snapshot.mjs --check",
+    "trap:preview": "node scripts/trap-preview.mjs",
+    "test:offline": "node --test --test-skip-pattern='^live:' agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs agent-core/traps.test.mjs brand/stage-copy.test.mjs src/app/components/agent-chat/links.test.mjs",
+    "test:live": "node --test --test-name-pattern='^live:' agent-core/api.test.mjs agent-core/missions.test.mjs agent-core/radar.test.mjs agent-core/tours.test.mjs agent-core/traps.test.mjs",
+    "test:server": "npm run test:offline; a=$?; npm run test:game; b=$?; npm run test:live; c=$?; exit $((a | b | c))"
   },
   "private": true,
   "packageManager": "npm@11.13.0",

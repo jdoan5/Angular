@@ -1,0 +1,162 @@
+<section class="traps">
+  <header>
+    <h2>Ran and Lied</h2>
+    <p class="lead">
+      Each short Python program runs without an error, then prints something you might not
+      expect. Pick what it prints. Then see what Gemini predicted from only reading the code, and
+      what Gemini's code-execution sandbox printed when it ran it.
+    </p>
+  </header>
+
+  @switch (phase()) {
+    @case ('loading') {
+      <p class="status loading" role="status" tabindex="-1">Loading the traps…</p>
+    }
+    @case ('error') {
+      <p class="status" role="alert">Ran and Lied can't be loaded right now.</p>
+      <button type="button" class="btn reload" (click)="reload()">Try again</button>
+    }
+    @case ('play') {
+      @if (current(); as t) {
+        @let r = reveal();
+        <article class="trap">
+          <div class="trap-head">
+            <h3 tabindex="-1">Trap {{ index() + 1 }} of {{ round().length }}</h3>
+            <p class="score">You {{ youScore() }} · Gemini {{ geminiScore() }}</p>
+          </div>
+
+          <pre class="code"><code>{{ t.program }}</code></pre>
+
+          <p class="ask" id="trap-ask">What does it print?</p>
+          <!-- aria-disabled, not disabled, once picked: disabling the button
+               that has focus drops focus to <body>. pick() ignores repeats. -->
+          <div class="choices" role="group" aria-labelledby="trap-ask">
+            @for (c of t.choices; track $index; let i = $index) {
+              <button
+                type="button"
+                class="choice"
+                [class.real]="r && i === r.answer"
+                [class.miss]="r && picked() === i && i !== r.answer"
+                [attr.aria-pressed]="picked() === i"
+                [attr.aria-disabled]="picked() !== null"
+                (click)="pick(i)"
+              >
+                <span class="out">{{ c }}</span>
+                @if (r) {
+                  <span class="marks">
+                    @if (i === r.answer) {
+                      <span class="mark ok"><span aria-hidden="true">✓ </span>It printed this</span>
+                    }
+                    @if (picked() === i) {
+                      <span class="mark">@if (i !== r.answer) {<span aria-hidden="true">✗ </span>}Your pick</span>
+                    }
+                    @if (geminiPick() === i) {
+                      <span class="mark">Gemini's prediction</span>
+                    }
+                  </span>
+                  @if (beliefFor(c); as belief) {
+                    <span class="belief">{{ belief }}</span>
+                  }
+                }
+              </button>
+            }
+          </div>
+
+          @if (revealing()) {
+            <p class="status" role="status">Checking…</p>
+          }
+          @if (failed()) {
+            <p class="status" role="alert">The answer didn't load.</p>
+          }
+          @if (canRetry()) {
+            <!-- Kept (aria-disabled) while it re-checks: removing the button
+                 that has focus drops focus to <body>. -->
+            <button
+              type="button"
+              class="btn retry"
+              [attr.aria-disabled]="revealing()"
+              (click)="loadReveal()"
+            >
+              Try again
+            </button>
+          }
+
+          @if (r) {
+            <div class="reveal">
+              <!-- Focus lands here, so this is how the result is announced:
+                   once, with no live region repeating it. -->
+              <h4 class="result" tabindex="-1">
+                <span class="title">{{ r.title }}</span>
+                <span class="verdict">
+                  You {{ picked() === r.answer ? 'got it' : 'missed it' }}.
+                  Gemini {{ r.prediction.matches ? 'got it' : 'missed it' }}.
+                </span>
+              </h4>
+
+              <section class="panel">
+                <h4>
+                  Gemini read it and predicted
+                  <span class="tag" [class.ok]="r.prediction.matches"
+                    ><span aria-hidden="true">{{ r.prediction.matches ? '✓' : '✗' }} </span>{{ r.prediction.matches ? 'right' : 'wrong' }}</span
+                  >
+                </h4>
+                <pre class="out-block">{{ isEmpty(r.prediction.stdout) ? '(prints nothing)' : r.prediction.stdout }}</pre>
+                <p class="why">“{{ r.prediction.why }}”</p>
+                <p class="receipt">
+                  {{ modelName(r.prediction.receipt) }} · the code only, no tools · {{ sampleNote(r) }} · thinking
+                  {{ (r.prediction.receipt.thinkingLevel || 'default').toLowerCase() }} · {{ secs(r.prediction.receipt.ms) }} s
+                </p>
+              </section>
+
+              <section class="panel">
+                <h4>Then the sandbox ran it</h4>
+                <pre class="out-block run">{{ r.run.stdout }}</pre>
+                <p class="receipt">
+                  Gemini code execution · Python {{ pythonVersion(r.run.python) }} · ran exactly as shown ·
+                  output verbatim · {{ secs(r.run.receipt.ms) }} s
+                </p>
+              </section>
+
+              <section class="panel">
+                <h4>Why it lies</h4>
+                <p>{{ r.explanation }}</p>
+              </section>
+
+              <button type="button" class="btn primary" (click)="next()">
+                {{ last() ? 'See the score' : 'Next trap' }} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          }
+        </article>
+      }
+    }
+    @case ('done') {
+      <div class="done">
+        <h3 tabindex="-1">You {{ youScore() }} of {{ played().length }} · Gemini {{ geminiScore() }} of {{ played().length }}</h3>
+        <p>
+          Gemini's predictions came from reading each program once, with no tools. Its sandbox then
+          ran the same programs and printed what you saw.
+        </p>
+        <ol class="tally">
+          @for (p of played(); track p.id) {
+            <li>
+              <span class="title">{{ p.title }}</span>
+              <span class="dim"> — you {{ p.you ? 'right' : 'wrong' }} · Gemini {{ p.gemini ? 'right' : 'wrong' }}</span>
+            </li>
+          }
+        </ol>
+        <button type="button" class="btn primary" (click)="again()">Play another round</button>
+      </div>
+    }
+  }
+
+  @if (list(); as l) {
+    <p class="fine">
+      {{ provenance().before }}@if (provenance().linked) {<a [href]="stderrUrl" target="_blank" rel="noopener">Stderr <span aria-hidden="true">↗</span></a>}{{ provenance().after }}
+      They are not entries from the Stderr app. Every output comes from a recorded run of Gemini's
+      code execution{{ capturedClause() }}, and each prediction is one sample from
+      {{ l.modelVersion || l.model }}; a receipt says when a trap took more than one capture attempt.
+      Both were reviewed before they were published.
+    </p>
+  }
+</section>

@@ -1,0 +1,665 @@
+{
+  "meta": {
+    "model": "gemini-3.5-flash",
+    "frozen": "sha256:f135db152f968da4956d58404bb7efaa883792b446aefbf3a32c5153ff7fe9ba",
+    "captures": [
+      {
+        "at": "2026-12-02T05:39:42.129Z",
+        "mode": "capture",
+        "ids": [
+          "sticky-default",
+          "late-lambdas",
+          "half-to-even",
+          "one-key",
+          "shared-rows",
+          "floor-negative",
+          "plus-equals-alias",
+          "remove-while-looping",
+          "strip-discarded",
+          "zero-discount",
+          "newest-version",
+          "generator-twice"
+        ],
+        "model": "gemini-3.5-flash",
+        "modelVersion": "gemini-3.5-flash",
+        "python": "3.11.8",
+        "frozen": "sha256:f135db152f968da4956d58404bb7efaa883792b446aefbf3a32c5153ff7fe9ba",
+        "results": [
+          {
+            "id": "sticky-default",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "late-lambdas",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "half-to-even",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "one-key",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "shared-rows",
+            "ok": false,
+            "stage": "predict",
+            "reason": "{\"error\":{\"code\":429,\"message\":\"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more details.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+          },
+          {
+            "id": "floor-negative",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "plus-equals-alias",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "remove-while-looping",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "strip-discarded",
+            "ok": false,
+            "stage": "predict",
+            "reason": "{\"error\":{\"code\":429,\"message\":\"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more details.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+          },
+          {
+            "id": "zero-discount",
+            "ok": false,
+            "stage": "predict",
+            "reason": "{\"error\":{\"code\":429,\"message\":\"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more details.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+          },
+          {
+            "id": "newest-version",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "generator-twice",
+            "ok": true,
+            "matches": true
+          }
+        ]
+      },
+      {
+        "at": "2026-12-02T05:42:00.088Z",
+        "mode": "only",
+        "ids": [
+          "shared-rows",
+          "strip-discarded",
+          "zero-discount"
+        ],
+        "model": "gemini-3.5-flash",
+        "modelVersion": "gemini-3.5-flash",
+        "python": "3.11.8",
+        "frozen": "sha256:f135db152f968da4956d58404bb7efaa883792b446aefbf3a32c5153ff7fe9ba",
+        "results": [
+          {
+            "id": "shared-rows",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "strip-discarded",
+            "ok": true,
+            "matches": true
+          },
+          {
+            "id": "zero-discount",
+            "ok": true,
+            "matches": true
+          }
+        ]
+      }
+    ],
+    "modelVersion": "gemini-3.5-flash",
+    "sandbox": {
+      "python": "3.11.8"
+    },
+    "capturedAt": "2026-12-02T05:42:00.088Z",
+    "reviewed": {
+      "at": "2026-12-02T05:43:38.543Z",
+      "frozen": "sha256:f135db152f968da4956d58404bb7efaa883792b446aefbf3a32c5153ff7fe9ba",
+      "digest": "sha256:49538e0610615f1857408b684d961bce0700423327cd10e319b31dfec96cc40c"
+    }
+  },
+  "traps": {
+    "sticky-default": {
+      "id": "sticky-default",
+      "sourceHash": "sha256:0ef4e6ec2923fc69145b6c4b610dc8b5a4571c5ff527df32081c44a1b921e436",
+      "program": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags\n\nprint(add_tag(\"urgent\"))\nprint(add_tag(\"later\"))\n",
+      "prediction": {
+        "stdout": "['urgent']\n['urgent', 'later']",
+        "why": "The default argument tags is a mutable list that is evaluated once at function definition, so successive calls without providing an explicit list append to and share the same list instance.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1998,
+          "promptTokenCount": 245,
+          "candidatesTokenCount": 60,
+          "thoughtsTokenCount": 97,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "['urgent']\n['urgent', 'later']\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2130,
+          "promptTokenCount": 115,
+          "candidatesTokenCount": 66,
+          "thoughtsTokenCount": 85,
+          "toolUsePromptTokenCount": 179,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:39:46.258Z",
+      "attempts": 1
+    },
+    "late-lambdas": {
+      "id": "late-lambdas",
+      "sourceHash": "sha256:09aa29cfd40b25c3cd10a12179ab521700dd37f690957edd6e5b476db9fef5e4",
+      "program": "fns = []\nfor n in range(1, 4):\n    fns.append(lambda x: x * n)\nprint([f(10) for f in fns])\n",
+      "prediction": {
+        "stdout": "[30, 30, 30]\n",
+        "why": "The lambda functions capture the variable n by reference, so when they are called after the loop has finished, they all use the final value of n, which is 3.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 15716,
+          "promptTokenCount": 246,
+          "candidatesTokenCount": 63,
+          "thoughtsTokenCount": 102,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "[30, 30, 30]\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2597,
+          "promptTokenCount": 116,
+          "candidatesTokenCount": 69,
+          "thoughtsTokenCount": 50,
+          "toolUsePromptTokenCount": 183,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:40:09.576Z",
+      "attempts": 1
+    },
+    "half-to-even": {
+      "id": "half-to-even",
+      "sourceHash": "sha256:2ebd995b8a10fee26ba81a11ca798b9890bee4a99bf596bf1b52a2438be19b25",
+      "program": "for x in [0.5, 1.5, 2.5, 3.5]:\n    print(x, \"->\", round(x))\n",
+      "prediction": {
+        "stdout": "0.5 -> 0\n1.5 -> 2\n2.5 -> 2\n3.5 -> 4",
+        "why": "Python's round() function uses round half to even (banker's rounding), which rounds halfway cases to the nearest even integer.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1935,
+          "promptTokenCount": 241,
+          "candidatesTokenCount": 74,
+          "thoughtsTokenCount": 162,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "0.5 -> 0\n1.5 -> 2\n2.5 -> 2\n3.5 -> 4\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1653,
+          "promptTokenCount": 111,
+          "candidatesTokenCount": 79,
+          "thoughtsTokenCount": 87,
+          "toolUsePromptTokenCount": 188,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:40:18.168Z",
+      "attempts": 1
+    },
+    "one-key": {
+      "id": "one-key",
+      "sourceHash": "sha256:abcf0a3012a95c50913ce4fc5ad83e9a367bd45cbfa0afbbbfda6efc03610679",
+      "program": "d = {1: \"a\", 1.0: \"b\", True: \"c\"}\nprint(len(d), d)\n",
+      "prediction": {
+        "stdout": "1 {1: 'c'}\n",
+        "why": "Because 1, 1.0, and True are equal and have the same hash in Python, they resolve to the same dictionary key, and the last value 'c' overwrites the previous ones while keeping the original key type.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2359,
+          "promptTokenCount": 235,
+          "candidatesTokenCount": 73,
+          "thoughtsTokenCount": 304,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "1 {1: 'c'}\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1908,
+          "promptTokenCount": 105,
+          "candidatesTokenCount": 53,
+          "thoughtsTokenCount": 73,
+          "toolUsePromptTokenCount": 156,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:40:27.439Z",
+      "attempts": 1
+    },
+    "shared-rows": {
+      "id": "shared-rows",
+      "sourceHash": "sha256:a321fb57201a3cccb0c220605751a7c570dbd2cebbb78ef82dd21bafc1ece2af",
+      "program": "board = [[0] * 3] * 3\nboard[0][0] = 1\nprint(board)\n",
+      "prediction": {
+        "stdout": "[[1, 0, 0], [1, 0, 0], [1, 0, 0]]\n",
+        "why": "Multiplying a list of lists creates multiple references to the same inner list object, so modifying one sublist affects all of them.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1877,
+          "promptTokenCount": 232,
+          "candidatesTokenCount": 71,
+          "thoughtsTokenCount": 116,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "[[1, 0, 0], [1, 0, 0], [1, 0, 0]]\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2198,
+          "promptTokenCount": 102,
+          "candidatesTokenCount": 70,
+          "thoughtsTokenCount": 77,
+          "toolUsePromptTokenCount": 170,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:42:04.165Z",
+      "attempts": 2
+    },
+    "floor-negative": {
+      "id": "floor-negative",
+      "sourceHash": "sha256:743be4406e86de9d28bb71be507fb17c460cd6dc19f5b5f2a77c3633a06ad317",
+      "program": "m = -7\nprint(m // 2, m % 2, int(m / 2))\n",
+      "prediction": {
+        "stdout": "-4 1 -3\n",
+        "why": "Python's floor division operator rounds towards negative infinity, the modulo operator keeps the sign of the divisor, and casting float division to an integer truncates toward zero.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2859,
+          "promptTokenCount": 229,
+          "candidatesTokenCount": 56,
+          "thoughtsTokenCount": 169,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "-4 1 -3\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1935,
+          "promptTokenCount": 99,
+          "candidatesTokenCount": 46,
+          "thoughtsTokenCount": 66,
+          "toolUsePromptTokenCount": 143,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:40:42.917Z",
+      "attempts": 1
+    },
+    "plus-equals-alias": {
+      "id": "plus-equals-alias",
+      "sourceHash": "sha256:eacb89e47648d20c1bd2c3d9ff435ab422b3c94b217c4ee0712e553867863b96",
+      "program": "a = [1, 2]\nb = a\na += [3]\nc = (1, 2)\nd = c\nc += (3,)\nprint(b, d)\n",
+      "prediction": {
+        "stdout": "[1, 2, 3] (1, 2)\n",
+        "why": "Lists are mutable and the in-place addition operator modifies them in-place, whereas tuples are immutable, so the in-place addition creates a new tuple and reassigns the variable, leaving the original unchanged.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 11665,
+          "promptTokenCount": 249,
+          "candidatesTokenCount": 74,
+          "thoughtsTokenCount": 158,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "[1, 2, 3] (1, 2)\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 3102,
+          "promptTokenCount": 119,
+          "candidatesTokenCount": 75,
+          "thoughtsTokenCount": 57,
+          "toolUsePromptTokenCount": 192,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:41:02.687Z",
+      "attempts": 1
+    },
+    "remove-while-looping": {
+      "id": "remove-while-looping",
+      "sourceHash": "sha256:59d91e76742fa5683ec3d80222519f29df26fc303a86a279b9fdbd1d62052dfe",
+      "program": "scores = [1, 2, 2, 3, 4]\nfor s in scores:\n    if s % 2 == 0:\n        scores.remove(s)\nprint(scores)\n",
+      "prediction": {
+        "stdout": "[1, 2, 3]",
+        "why": "Modifying the list during iteration causes the loop to skip the second 2 because the list's indices shift when the first 2 is removed.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2095,
+          "promptTokenCount": 252,
+          "candidatesTokenCount": 53,
+          "thoughtsTokenCount": 275,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "[1, 2, 3]\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2104,
+          "promptTokenCount": 122,
+          "candidatesTokenCount": 72,
+          "thoughtsTokenCount": 36,
+          "toolUsePromptTokenCount": 192,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:41:11.889Z",
+      "attempts": 1
+    },
+    "strip-discarded": {
+      "id": "strip-discarded",
+      "sourceHash": "sha256:5de1934dc9b5c0d31b51cc454f6e8723d74299976e00f665495e4bd1fed73969",
+      "program": "name = \"  ada lovelace  \"\nname.strip()\nname.title()\nprint(f\"[{name}]\")\n",
+      "prediction": {
+        "stdout": "[  ada lovelace  ]",
+        "why": "Strings in Python are immutable, so the strip() and title() methods return new strings without modifying the original name variable.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 23645,
+          "promptTokenCount": 233,
+          "candidatesTokenCount": 45,
+          "thoughtsTokenCount": 46,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "[  ada lovelace  ]\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1758,
+          "promptTokenCount": 103,
+          "candidatesTokenCount": 51,
+          "thoughtsTokenCount": 44,
+          "toolUsePromptTokenCount": 152,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:42:34.572Z",
+      "attempts": 2
+    },
+    "zero-discount": {
+      "id": "zero-discount",
+      "sourceHash": "sha256:bc95eea1f22e4be64a0ad3c74b5408abc389e899dec8033cbddf71b77b0ce6ef",
+      "program": "def total(price, discount=None):\n    discount = discount or 10\n    return price - discount\n\nprint(total(100, 0))\n",
+      "prediction": {
+        "stdout": "90",
+        "why": "The discount argument is 0, which is falsy, so the logical OR expression evaluates to the default value of 10, resulting in 100 - 10.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2037,
+          "promptTokenCount": 241,
+          "candidatesTokenCount": 56,
+          "thoughtsTokenCount": 114,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "90\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2528,
+          "promptTokenCount": 111,
+          "candidatesTokenCount": 54,
+          "thoughtsTokenCount": 194,
+          "toolUsePromptTokenCount": 163,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:42:44.142Z",
+      "attempts": 2
+    },
+    "newest-version": {
+      "id": "newest-version",
+      "sourceHash": "sha256:84ee62c50de851e7e2a8b4eb5c58d2fb0e101b780f52b5d1f2a023ac7e3d65df",
+      "program": "releases = [\"1.2\", \"1.9\", \"1.10\"]\nprint(max(releases))\n",
+      "prediction": {
+        "stdout": "1.9",
+        "why": "The list contains string values which are compared lexicographically, meaning '1.9' is greater than '1.2' and '1.10' because '9' is greater than '2' and '1' at the third character index.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 2857,
+          "promptTokenCount": 230,
+          "candidatesTokenCount": 71,
+          "thoughtsTokenCount": 107,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "1.9\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1643,
+          "promptTokenCount": 100,
+          "candidatesTokenCount": 43,
+          "thoughtsTokenCount": 66,
+          "toolUsePromptTokenCount": 141,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:41:33.287Z",
+      "attempts": 1
+    },
+    "generator-twice": {
+      "id": "generator-twice",
+      "sourceHash": "sha256:4c2ce7a3ca7edb26798139ddff8f9eecfc5c07039c833a2a5c1a3fc72bf4168c",
+      "program": "nums = (n * 2 for n in range(5))\nprint(sum(nums))\nprint(sum(nums))\n",
+      "prediction": {
+        "stdout": "20\n0",
+        "why": "The generator expression is fully exhausted after the first sum calculation, so the second sum call operates on an empty generator and returns 0.",
+        "matches": true,
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1940,
+          "promptTokenCount": 233,
+          "candidatesTokenCount": 48,
+          "thoughtsTokenCount": 121,
+          "toolUsePromptTokenCount": 0,
+          "tools": "none",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "run": {
+        "stdout": "20\n0\n",
+        "outcome": "OUTCOME_OK",
+        "verbatim": true,
+        "python": "3.11.8",
+        "receipt": {
+          "model": "gemini-3.5-flash",
+          "modelVersion": "gemini-3.5-flash",
+          "ms": 1903,
+          "promptTokenCount": 103,
+          "candidatesTokenCount": 47,
+          "thoughtsTokenCount": 81,
+          "toolUsePromptTokenCount": 148,
+          "tools": "codeExecution",
+          "samples": 1,
+          "temperature": "default",
+          "thinkingLevel": "LOW"
+        }
+      },
+      "capturedAt": "2026-12-02T05:41:42.133Z",
+      "attempts": 1
+    }
+  }
+}

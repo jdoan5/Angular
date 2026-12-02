@@ -5,17 +5,23 @@
 //   POST /api/tour { appId, fresh? }    → NDJSON stream of one tour
 // Neither GET ever calls Gemini or needs a key; only POST can, and only when
 // no reviewed or cached tour exists or the visitor asked for a fresh one.
+// (The first GET for a key after a release may fetch that app's screenshots
+// from mzstatic, to carry its reviewed tour over; see carryForward.)
 
 import { generateTour, listTourApps, lookupTour, tourApp, isHidden, LIVE_CEILING_MSG } from '../agent-core/tours.mjs';
 import { rateLimited, isRateLimit, RATE_LIMIT_MSG } from '../agent-core/ratelimit.mjs';
-import { hasCredentials } from '../agent-core/client.mjs';
+import { hasCredentials, noKeyBody } from '../agent-core/client.mjs';
 
 const NOT_IN_TOUR = { error: 'not in the tour' };
 // The strip changes when John ships a release; ten minutes at the edge keeps
 // iTunes out of most visitors' path, and a stale copy beats an error page.
 const STRIP_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';
-// A ready tour is immutable for its key: a release makes a new key and URL.
+// A reviewed tour is immutable for its key: a release makes a new key and URL.
 const TOUR_CACHE = 'public, s-maxage=86400';
+// A live run another visitor started ('cache'): grounded by the validator but
+// not reviewed, and John's review removed 14 of the 111 callouts that passed
+// it. Ten minutes at the edge, so one unreviewed run isn't the answer all day.
+const LIVE_TOUR_CACHE = 'public, s-maxage=600';
 
 /** Same guard as api/agent.mjs (kept inline: each file here is its own
  *  function bundle). A no-cors form POST from any page used to reach Gemini
@@ -42,6 +48,7 @@ export function visitorError(err) {
   if (err?.code === 'LIVE_CEILING') return LIVE_CEILING_MSG;
   if (isRateLimit(err)) return RATE_LIMIT_MSG;
   if (err?.code === 'BAD_TOUR') return 'The tour came back ungrounded — try again.';
+  if (err?.code === 'MODEL_TIMEOUT') return 'Gemini took too long to answer — try again in a moment.';
   return 'The live tour failed — try again in a moment.';
 }
 
@@ -71,7 +78,8 @@ async function handleGet(req, res) {
   const found = await lookupTour(appId, url.searchParams.get('key'));
   switch (found.state) {
     case 'hit':
-      send(res, 200, { tour: found.tour, receipt: found.receipt, source: found.source }, TOUR_CACHE);
+      send(res, 200, { tour: found.tour, receipt: found.receipt, source: found.source },
+        found.source === 'snapshot' ? TOUR_CACHE : LIVE_TOUR_CACHE);
       return;
     case 'stale':
       send(res, 409, { error: 'stale', tourKey: found.tourKey });
@@ -127,7 +135,7 @@ export default async function handler(req, res) {
     }
     // Before any network, so a keyless deploy (and the test suite) stops here.
     if (!hasCredentials()) {
-      res.status(503).json({ error: 'Tour not configured: credentials are missing.' });
+      res.status(503).json(noKeyBody());
       return;
     }
     const app = await tourApp(appId);

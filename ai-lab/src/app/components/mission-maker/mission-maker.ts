@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 
 interface MissionProblem {
   question: string;
@@ -26,6 +26,8 @@ type Phase = 'setup' | 'loading' | 'play' | 'done';
   styleUrl: './mission-maker.scss',
 })
 export class MissionMaker {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly skills = [
     { id: 'counting', label: 'Counting' },
     { id: 'addition', label: 'Adding' },
@@ -53,11 +55,21 @@ export class MissionMaker {
 
   readonly current = computed(() => this.mission()?.problems[this.index()] ?? null);
   readonly stars = computed(() => this.solvedFirstTry());
+  /** The choice the player just got wrong, spelled out next to the hint so
+   *  the feedback isn't colour alone (and each wrong pick is announced). */
+  readonly wrongPick = computed(() => {
+    const p = this.current();
+    const last = [...this.triedWrong()].at(-1);
+    return p && last !== undefined ? p.choices[last] : null;
+  });
 
   async generate(): Promise<void> {
     if (this.phase() === 'loading') return;
     this.phase.set('loading');
     this.errorMsg.set('');
+    // The Generate button goes with the setup (or done) screen: wait on the
+    // loading line, which focus also reads out.
+    this.focusSoon('.loading p');
     try {
       const res = await fetch('/api/mission', {
         method: 'POST',
@@ -79,9 +91,11 @@ export class MissionMaker {
       this.solvedFirstTry.set(0);
       this.resetProblemState();
       this.phase.set('play');
+      this.focusSoon('h2');
     } catch (err) {
       this.errorMsg.set(err instanceof Error ? err.message : String(err));
       this.phase.set('setup');
+      this.focusSoon('.generate');
     }
   }
 
@@ -106,6 +120,7 @@ export class MissionMaker {
       this.resetProblemState();
     } else {
       this.phase.set('done');
+      this.focusSoon('h2');
     }
   }
 
@@ -120,11 +135,19 @@ export class MissionMaker {
     this.solvedFirstTry.set(0);
     this.resetProblemState();
     this.phase.set('play');
+    this.focusSoon('h2');
   }
 
   newMission(): void {
     this.mission.set(null);
     this.phase.set('setup');
+    this.focusSoon('h2');
+  }
+
+  /** Every phase change replaces the button that was just pressed, which
+   *  would drop focus to <body>. After render, land on the new phase. */
+  private focusSoon(selector: string): void {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus());
   }
 
   choiceState(i: number): 'idle' | 'correct' | 'wrong' {

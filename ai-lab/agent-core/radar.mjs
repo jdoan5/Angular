@@ -1,10 +1,12 @@
 // Review Radar tools for the App Review Analyst. John's own apps are too new
-// to analyze (4 star ratings and no written reviews across 15 apps in
-// September 2026), so the Analyst studies the market his habit tracker Streak
-// Rings competes in instead, from two sources:
+// to analyze (a handful of star ratings and written reviews across all of
+// them), so the Analyst studies the market his habit tracker Streak Rings
+// competes in instead, from two sources:
 //   - the gold snapshot of John's Review Radar lakehouse (Databricks bronze /
-//     silver / gold), which a GitHub Action commits daily. Aggregates only by
-//     design: no review text, no author names.
+//     silver / gold), which a GitHub Action commits daily while the free
+//     Databricks workspace is awake; while it sleeps the snapshot just ages,
+//     so every result says how old it is. Aggregates only by design: no
+//     review text, no author names.
 //   - the live App Store review feed for the same six apps, for what reviewers
 //     actually say.
 // Every average, delta and window is computed here, not by the model: the
@@ -25,6 +27,11 @@ const WEEK_MS = 7 * DAY_MS;
 // Same threshold as the Review Radar dashboard's staleness banner: the Action
 // runs daily, so a snapshot two days old means runs have been failing.
 const STALE_DAYS = 2;
+// A week is not a missed run or two: the refresh has stopped, as it does
+// when the free workspace goes dormant (Sept 28 to Nov 3 2026, and again
+// from Nov 6). A yes/no stale flag read the same at 3 days as at 25, and
+// the Analyst said only that the data "may be out of date".
+const OLD_DAYS = 7;
 // Below this many reviews on either side, a trend is noise, not a finding.
 const MIN_TREND_N = 20;
 const MAX_TREND_WEEKS = 26;
@@ -132,20 +139,39 @@ export function _resetCacheForTests({ keepCopy = false } = {}) {
 const day = (iso) => (typeof iso === 'string' ? iso.slice(0, 10) : null);
 const round2 = (x) => Math.round(x * 100) / 100;
 
+/** What the model must say about an aged snapshot, in numbers, so it never
+ *  has to judge "how old is too old" itself. Null while it is fresh. */
+function staleNote(asOf, ageDays) {
+  if (ageDays < STALE_DAYS) return null;
+  const dates = 'Every number in this result ends at that date or earlier: give the as_of date and '
+    + "a trend's from and to dates, never \"recent\", \"current\" or \"the last N weeks\".";
+  if (ageDays < OLD_DAYS) {
+    return `This snapshot is ${ageDays} days old (as of ${asOf}); its daily refresh has not landed since. ${dates}`;
+  }
+  return `This snapshot is ${ageDays} days old (as of ${asOf}): the daily refresh has stopped, most likely `
+    + 'because the free Databricks workspace has gone dormant. Say how old it is before giving any number '
+    + `from it. ${dates} Live reviews dated after ${asOf} are a later period: never present them as the `
+    + 'same one.';
+}
+
 /** Provenance attached to every snapshot result. No snapshot-wide "newest
  *  review" here: it was Duolingo's date on every per-app result, which read
  *  as Atoms data reaching Sept 23 when Atoms stops at July 29. */
 export function sourceOf(snapshot, fetchError = false, now = clock()) {
   const ageDays = Math.max(0, Math.floor((now - Date.parse(snapshot.generated_at)) / DAY_MS));
+  const asOf = day(snapshot.generated_at);
+  const note = staleNote(asOf, ageDays);
   return {
     source: 'Review Radar gold snapshot (Databricks)',
-    as_of: day(snapshot.generated_at),
+    as_of: asOf,
     age_days: ageDays,
     stale: ageDays >= STALE_DAYS,
+    old: ageDays >= OLD_DAYS,
     ...(fetchError ? { fetch_error: true } : {}),
     source_note: 'as_of is when the snapshot was exported, not how far ingestion reached: '
       + "an app's newest_review_at shows that. Ingestion pauses when the free Databricks "
-      + 'workspace goes dormant, and a high-volume app can lose the reviews from a long pause.',
+      + 'workspace goes dormant, and a high-volume app can lose the reviews from a long pause.'
+      + (note ? ` ${note}` : ''),
   };
 }
 
@@ -320,12 +346,13 @@ export function ratingTrend(snapshot, app, weeks = DEFAULT_TREND_WEEKS) {
     prior_window_covered: priorCovered,
     ingestion_gap_suspected: gapSuspected,
     enough_data: delta !== null && !lowN && priorCovered && !gapSuspected,
-    note: 'Weeks run Monday to Sunday. Partial weeks (the first week of an app\'s data, the week '
-      + 'still in progress) are excluded. Averages are weighted by review count. A week with no row '
-      + 'had no ingested reviews: for an app with a handful a week that is normal, but '
-      + 'ingestion_gap_suspected means the app reviews too often for an empty week, so ingestion '
-      + 'was paused. When enough_data is false, report that there is not enough data rather than '
-      + 'a trend.',
+    note: '"recent" is the latest window in this snapshot, not the latest weeks on the calendar: '
+      + 'name it by its from and to dates. Weeks run Monday to Sunday. Partial weeks (the first '
+      + 'week of an app\'s data, the week still in progress) are excluded. Averages are weighted by '
+      + 'review count. A week with no row had no ingested reviews: for an app with a handful a '
+      + 'week that is normal, but ingestion_gap_suspected means the app reviews too often for an '
+      + 'empty week, so ingestion was paused. When enough_data is false, report that there is not '
+      + 'enough data rather than a trend.',
   };
 }
 
@@ -451,7 +478,7 @@ export const radarTools = {
   // Zero-arg: parameters omitted entirely (see the note above toolRegistry).
   get_market_overview: {
     fn: getMarketOverview,
-    description: "Review Radar market overview for the six apps John's lakehouse tracks (five habit apps Streak Rings competes with, plus Duolingo as a high-volume control): reviews collected, written-review average, versions seen, newest review, and the live App Store rating. Includes the snapshot's as-of date and staleness.",
+    description: "Review Radar market overview for the six apps John's lakehouse tracks (five habit apps Streak Rings competes with, plus Duolingo as a high-volume control): reviews collected, written-review average, versions seen, newest review, and the live App Store rating. Includes the snapshot's as-of date and age in days.",
   },
   get_version_ratings: {
     fn: getVersionRatings,
@@ -460,7 +487,7 @@ export const radarTools = {
   },
   get_rating_trend: {
     fn: getRatingTrend,
-    description: "Compare one tracked app's written-review rating over its most recent N complete weeks with the N weeks before (review-count weighted). Returns both windows with dates and counts, the delta, and enough_data; when enough_data is false there is no trend to report.",
+    description: "Compare one tracked app's written-review rating over the latest N complete weeks in the snapshot with the N weeks before (review-count weighted). Returns both windows with their from and to dates and counts, the delta, and enough_data; when enough_data is false there is no trend to report. The windows end at the snapshot's as_of date or earlier, however old it is.",
     parameters: {
       type: 'OBJECT',
       properties: {

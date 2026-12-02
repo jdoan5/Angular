@@ -21,6 +21,19 @@ export function hasCredentials() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
+/** The 503 body for a deploy without credentials: a sentence a visitor can
+ *  read and a code the page can test. The error text is shown on the page
+ *  as is, so it names no env var; which one is missing goes to the server
+ *  log, once per instance, and the localhost banner tells a developer. */
+let warnedNoKey = false;
+export function noKeyBody() {
+  if (!warnedNoKey) {
+    warnedNoKey = true;
+    console.warn(`Gemini credentials missing (${authMode()}): set ${authMode() === 'adc' ? 'GOOGLE_CLOUD_PROJECT' : 'GEMINI_API_KEY'}.`);
+  }
+  return { error: 'The lab\'s agents are offline right now — try again later.', code: 'NO_KEY' };
+}
+
 /** Throws with code NO_KEY when credentials are missing (callers map this to 503). */
 export function makeGenAI() {
   const mode = authMode();

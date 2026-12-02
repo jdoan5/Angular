@@ -5,9 +5,9 @@
 // proves the secret app's name cannot survive redaction. A future release
 // whose store copy defeats the redactor turns the game into a giveaway, and
 // nothing else in the app would notice — so this fails loudly instead.
-import { seal, unseal, redactName, matchGuess, ALIASES, startGame, resumeGame, loadGame, checkGuess, giveUp, gameTools, QUESTION_LIMIT } from './game.mjs';
+import { seal, unseal, redactName, matchGuess, ALIASES, startGame, resumeGame, loadGame, checkGuess, giveUp, gameTools, factSheet, QUESTION_LIMIT } from './game.mjs';
 import { AGENTS } from './agents.mjs';
-import { listMyApps } from './tools.mjs';
+import { listMyApps, catalogApps } from './tools.mjs';
 
 let fails = 0;
 const ok = (cond, label) => { console.log((cond ? 'PASS ' : 'FAIL ') + label); if (!cond) fails++; };
@@ -46,7 +46,8 @@ const ID = {
   citizenship: 6778971932, jobTrail: 6776927520, tabwise: 6782749406, homefolio: 6806631158,
   budget: 6780275076, medical: 6772649719, streak: 6784836738, duel: 6772803398,
   snake: 6773937059, vietfix: 6796511772, cadets: 6782706983, toehold: 6801322941,
-  soccer: 6776318136, pronunciation: 6775637573,
+  soccer: 6776318136, pronunciation: 6775637573, cleanSheet: 6811386431, stderr: 6812832108,
+  standStudy: 6826496795, salonTurns: 6818628510, moonshield: 6836062485,
 };
 const appById = new Map(apps.map((a) => [a.appId, a]));
 const missing = Object.entries(ID).filter(([, id]) => !appById.has(id)).map(([k]) => k);
@@ -70,6 +71,8 @@ const RIGHT = [
   ['Toehold: Sudoku Explained', ID.toehold],
   // Genre words are generic alone but still name the app inside its title.
   ['Soccer 2026', ID.soccer], ['Learn English', ID.pronunciation], ['Streak Rings', ID.streak],
+  ['Clean Sheet', ID.cleanSheet], ['Clean Sheet PDF', ID.cleanSheet], ['Stand Study', ID.standStudy],
+  ['is it Stderr?', ID.stderr], ['Moonshield', ID.moonshield], ['Salon Turns', ID.salonTurns],
 ];
 for (const [guess, id] of RIGHT) {
   const named = matchGuess(guess, apps);
@@ -108,6 +111,9 @@ const NOTHING = [
   // Citizenship, Learn English and Streak Rings.
   'Is it a sudoku app?', 'is it about soccer?', 'Is it a citizenship app?',
   'is it a pronunciation app?', 'does it keep a streak?',
+  // Same for the words Clean Sheet PDF and Stand Study brought in.
+  'Is it a PDF app?', 'is it a study app?', 'is it something to study?', 'does it help you stand?',
+  'is it clean?', 'is it a sheet?', 'PDF', 'Study', 'Stand', 'Clean', 'Sheet',
 ];
 for (const guess of NOTHING) ok(matchGuess(guess, apps).length === 0, `"${guess}" names no app`);
 const toeholds = await checkGuess({ name: 'Toeholds are fun' }, { state: secretState(ID.toehold) });
@@ -207,10 +213,45 @@ ok(redactName('Tic Tac Toe is a calm take', 'Three in a Row Duel', ID.duel).star
 ok(redactName('Habit Tracker is a calm, focused habit tracker', 'Streak Rings', ID.streak).startsWith('Habit Tracker'),
    'genre alias "Habit Tracker" is left in the fact sheet');
 
+// ---- devices ---------------------------------------------------------------
+//
+// Salon Turns says "Requires an iPad" only in its last line, past the
+// description cut, and its sheet said "requires: iOS 17.0 or later", so "does
+// it run on my iPhone?" got a wrong yes.
+console.log('\n--- devices ---');
+const sheetOf = (extra) => factSheet({ appId: 1, name: 'Some App', genre: 'Business', price: 0, minimumOsVersion: '17.0', description: 'A tool.', ...extra });
+ok(sheetOf({ iPadOnly: true }).includes('requires: iPadOS 17.0 or later\nruns on: iPad only (no iPhone version)'),
+   'an iPad-only sheet says iPadOS and iPad only');
+ok(sheetOf({ iPadOnly: false }).includes('requires: iOS 17.0 or later') && !sheetOf({}).includes('runs on:'),
+   'any other sheet makes no device claim beyond iOS');
+
+// Live: the sheet says iPad only exactly for listings that name no iPhone.
+const raw = new Map((await catalogApps()).map((r) => [r.trackId, r]));
+const noIPhone = (id) => {
+  const devices = raw.get(id)?.supportedDevices;
+  return Array.isArray(devices) && devices.length > 0 && !devices.some((d) => d.startsWith('iPhone'));
+};
+const deviceMisses = [];
+const iPadOnlyNames = [];
+for (const a of apps) {
+  const { facts } = await resumeGame({ appId: a.appId, name: a.name, url: a.url, asked: 0, over: false });
+  const says = facts.includes('runs on: iPad only');
+  if (says) iPadOnlyNames.push(a.name);
+  if (says !== noIPhone(a.appId)) deviceMisses.push(a.name);
+}
+ok(deviceMisses.length === 0,
+   `"iPad only" on exactly the listings with no iPhone (${iPadOnlyNames.join(', ') || 'none today'})`
+   + `${deviceMisses.length ? ` WRONG: ${deviceMisses.join(' | ')}` : ''}`);
+
+// list_my_apps lists the newest release first, so the Concierge reads "what
+// is new" off the top instead of from a profile line that goes stale.
+ok(apps.every((a, i) => i === 0 || String(apps[i - 1].released) >= String(a.released)),
+   `list_my_apps is newest first (${apps.slice(0, 3).map((a) => a.name).join(', ')})`);
+
 // ---- the host prompt names no real app -----------------------------------
 //
 // Everything here reaches the model on every turn. An example guess that is a
-// real app ("is it Cosmic Cadets?") primes the host with one fifteenth of the
+// real app ("is it Cosmic Cadets?") primes the host with a slice of the
 // answer key.
 const hostText = norm([
   AGENTS.guess.systemInstruction,
@@ -248,13 +289,15 @@ const next = await loadGame(finishedToken);
 ok(next.fresh === true, 'finished round deals a new app on the next turn');
 
 // ...and never the app it just revealed, whose name may still be in the
-// history the model reads. Was 1 draw in 15; 40 draws catch a regression in
-// about 94% of runs ((14/15)^40 is a 6% miss).
+// history the model reads. A regression re-deals 1 draw in N for N apps, so
+// the draw count grows with the catalog to keep the miss under 5%: 40 draws
+// were a 6% miss at 15 apps and would be 13% at 20.
+const draws = Math.ceil(Math.log(0.05) / Math.log(1 - 1 / Math.max(2, apps.length)));
 let redeals = 0;
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < draws; i++) {
   if ((await loadGame(finishedToken)).state.appId === g.state.appId) redeals++;
 }
-ok(redeals === 0, `a finished round never re-deals the revealed app (${redeals}/40 re-deals)`);
+ok(redeals === 0, `a finished round never re-deals the revealed app (${redeals}/${draws} re-deals)`);
 
 // resume: an in-progress round must keep the same app
 const live = { appId: g.state.appId, name: g.state.name, url: g.state.url, asked: 4, over: false };

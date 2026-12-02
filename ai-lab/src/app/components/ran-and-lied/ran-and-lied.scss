@@ -1,0 +1,128 @@
+// Theme tokens only (styles.scss), so a palette change reaches this stage.
+.traps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 0 16px;
+}
+
+h2 { color: var(--accent); margin: 0 0 4px; }
+h3, h4 { margin: 0; scroll-margin-top: 8px; }
+p { margin: 0; }
+.lead, .status, .receipt, .fine, .dim, .belief { color: var(--dim); }
+
+pre, .out {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  // 34 characters (MAX_LINE in traps.mjs) fit a 320 px screen at the floor.
+  font-size: clamp(0.75rem, 3.6vw, 0.88rem);
+  white-space: pre;
+  overflow-x: auto; // the block scrolls sideways, never the page
+}
+
+.trap { display: grid; gap: 10px; }
+.trap-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.score { color: var(--teal); font-size: 0.85rem; }
+
+.code {
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ask { color: var(--teal); font-weight: 700; }
+
+.choices { display: grid; gap: 8px; }
+.choice {
+  display: grid;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  cursor: pointer;
+  &:hover:not([aria-disabled='true']) { border-color: var(--teal); }
+  &[aria-disabled='true'] { cursor: default; }
+  &[aria-pressed='true'] { border-color: var(--accent); }
+  &.real { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  &.miss { border-color: var(--warm); box-shadow: 0 0 0 1px var(--warm); }
+}
+.marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.mark, .tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.mark.ok, .tag.ok { color: var(--teal); border-color: var(--teal); }
+.tag { color: var(--warm); border-color: var(--warm); white-space: nowrap; }
+.belief { font-size: 0.82rem; }
+
+.reveal { display: grid; gap: 10px; animation: rise 0.25s ease-out both; }
+.result .title { display: block; color: var(--accent); }
+.result .verdict { display: block; font-size: 0.9rem; margin-top: 2px; }
+.panel {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  h4 { font-size: 0.92rem; }
+}
+.out-block { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.run { border-left: 3px solid var(--teal); border-radius: 2px 8px 8px 2px; }
+.why { font-style: italic; }
+.receipt { font-size: 0.78rem; }
+
+.btn {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  cursor: pointer;
+  &.primary { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  &[aria-disabled='true'] { color: var(--dim); cursor: progress; }
+}
+.choice:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.done { display: grid; gap: 10px; }
+.tally {
+  margin: 0;
+  padding-left: 1.4em;
+  li { padding: 3px 0; }
+  .dim { font-size: 0.82rem; }
+}
+
+.fine { font-size: 0.8rem; a { color: var(--teal); } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+
+// The lab's global reduced-motion rule covers only the chat and Mission
+// stages, so this stage stops its own motion.
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+}

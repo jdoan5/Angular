@@ -1,28 +1,42 @@
 <section class="chat">
-  @if (agent.configured() === false) {
-    <div class="banner">
-      <strong>Agent not configured.</strong> Add your Gemini API key (AI Studio) to
-      <code>.env.local</code> (see <code>.env.example</code>) and restart
-      <code>npm run api</code> — or set <code>GEMINI_API_KEY</code> in Vercel.
-      The chat UI still works; requests will explain what's missing.
-    </div>
+  @if (agent.health() === 'no-key' || agent.health() === 'down') {
+    @if (isLocal) {
+      <div class="banner">
+        <strong>Agent not configured.</strong> Add your Gemini API key (AI Studio) to
+        <code>.env.local</code> (see <code>.env.example</code>) and restart
+        <code>npm run api</code> — or set <code>GEMINI_API_KEY</code> in Vercel.
+        The chat UI still works; requests will explain what's missing.
+      </div>
+    } @else {
+      <div class="banner">
+        The agents can't be reached right now.
+        <button type="button" class="retry" (click)="agent.checkHealth()">
+          {{ agent.checking() ? 'Checking…' : 'Retry' }}
+        </button>
+      </div>
+    }
   }
 
-  <div class="thread" #thread aria-live="polite">
+  <div class="thread" #thread tabindex="-1" role="region" aria-label="Conversation">
     @if (state.messages().length === 0) {
       <div class="empty">
         <h2>{{ heading() }}</h2>
         <p>{{ description() }}</p>
         <div class="starters">
           @for (s of starters(); track s) {
-            <button class="starter" (click)="send(s)">{{ s }}</button>
+            <button type="button" class="starter" (click)="send(s)">{{ s }}</button>
           }
         </div>
       </div>
     }
 
     @for (m of state.messages(); track $index) {
-      <div class="message" [class.user]="m.role === 'user'" [class.error]="m.error">
+      <div
+        class="message"
+        [class.user]="m.role === 'user'"
+        [class.error]="m.error"
+        [attr.aria-busy]="m.pending ? 'true' : null"
+      >
         @if (m.trace?.length) {
           <div class="trace">
             @for (step of m.trace; track $index) {
@@ -35,7 +49,7 @@
                   <span class="args">({{ argsPreview(step.args) }})</span>
                 }
                 @if (step.running) {
-                  <span class="summary dim" role="status">running…</span>
+                  <span class="summary dim">running…</span>
                 } @else {
                   <span class="summary">→ {{ step.summary }}</span>
                 }
@@ -44,15 +58,20 @@
           </div>
         }
         @if (m.pending && !m.text && !m.trace?.length) {
-          <div class="pending" role="status" aria-label="Thinking"><span></span><span></span><span></span></div>
+          <div class="pending" role="img" aria-label="Thinking"><span></span><span></span><span></span></div>
         } @else if (m.text) {
-          <div class="text">{{ m.text }}<!--
-            -->@if (m.pending) {<span class="caret" aria-hidden="true"></span>}
-          </div>
+          <!-- No whitespace inside .text: it is pre-wrap, so any would show.
+               Links are real <a> elements bound by [href], never innerHTML. -->
+          <div class="text">@for (seg of segments(m); track $index) {@if (seg.href) {<a [href]="seg.href" target="_blank" rel="noopener">{{ seg.text }}</a>} @else {<span>{{ seg.text }}</span>}}@if (m.pending) {<span class="caret" aria-hidden="true"></span>}</div>
+        }
+        @if (m.error && m.role === 'model' && $last && !state.busy()) {
+          <button type="button" class="retry" (click)="retry()">Retry</button>
         }
       </div>
     }
   </div>
+
+  <p class="sr-only" role="status">@for (a of spoken(); track a.n) {<span>{{ a.text }}</span>}</p>
 
   <!-- Guess My App only. The server owns this number (it re-seals the round's
        question count each turn), so it is rendered from the game event rather

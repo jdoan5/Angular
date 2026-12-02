@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { FinishReason, ThinkingLevel, PartMediaResolutionLevel, createPartFromBase64 } from '@google/genai';
 import { makeGenAI } from './client.mjs';
 import { catalogApps } from './tools.mjs';
+import { readJsonFile } from './jsonfile.mjs';
 
 export const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 
@@ -41,6 +42,10 @@ const MAX_ATTEMPTS = 2;
 // prompt; 4096 is the same output headroom as every other stage.
 const MAX_OUTPUT_TOKENS = 4096;
 const MEDIA_RESOLUTION = PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH;
+// Per model call. The slowest of the 15 reviewed tours' calls took 23.0 s
+// (median 9.8 s); without a cap a hung call held the visitor's stream, and a
+// snapshot run, open indefinitely.
+export const MODEL_TIMEOUT_MS = 45_000;
 
 // Live tours per instance per hour, on top of the 8/min per-IP limiter: each
 // one is up to two ~5K-token image calls on John's key, and the pre-reviewed
@@ -102,6 +107,67 @@ export function selectShots(app) {
 export function tourKey(appId, version, shots) {
   const hash = createHash('sha256').update(shots.join('\n')).digest('hex').slice(0, 12);
   return `${appId}:${version}:${hash}`;
+}
+
+/** True when an APP1 payload is Exif that cannot rotate or flip the image:
+ *  it parses, and IFD0 has no Orientation tag (0x0112) other than 1.
+ *  Browsers apply Exif orientation to <img>, so a changed one would put
+ *  reviewed pins on the wrong content. XMP (which can carry its own
+ *  orientation) and Exif that doesn't parse are not harmless. */
+function harmlessExif(p) {
+  if (p.length < 14 || p.toString('latin1', 0, 6) !== 'Exif\0\0') return false;
+  const t = p.subarray(6);
+  const order = t.toString('latin1', 0, 2);
+  if (order !== 'II' && order !== 'MM') return false;
+  const le = order === 'II';
+  const u16 = (o) => (le ? t.readUInt16LE(o) : t.readUInt16BE(o));
+  const u32 = (o) => (le ? t.readUInt32LE(o) : t.readUInt32BE(o));
+  if (u16(2) !== 42) return false;
+  const ifd = u32(4);
+  if (ifd < 8 || ifd + 2 > t.length) return false;
+  const n = u16(ifd);
+  if (ifd + 2 + 12 * n > t.length) return false;
+  for (let k = 0; k < n; k++) {
+    const e = ifd + 2 + 12 * k;
+    // SHORT, one value, 1 = as stored. Anything else turns the picture.
+    if (u16(e) === 0x0112) return u16(e + 2) === 3 && u32(e + 4) === 1 && u16(e + 8) === 1;
+  }
+  return true;
+}
+
+/** SHA-256 of a screenshot's image data: the JPEG with its APP13
+ *  (Photoshop/IPTC) segments and its harmless Exif APP1 segments left out,
+ *  and nothing else. A release re-serves an unchanged screenshot under a new
+ *  URL whose JPEG differs from the old one only inside those segments (a
+ *  per-upload Exif comment token and the IPTC digest: all 53 screenshots of
+ *  the November 2026 releases). Apple's Exif there holds no orientation (118
+ *  of 118 files on 2026-12-01), but that is checked, not assumed: an APP1
+ *  with an orientation other than 1, an XMP packet, or Exif that doesn't
+ *  parse is hashed with the image, so it can only fail to match. Every byte
+ *  that draws the image (tables, frame header, ICC profile, scan data) is
+ *  hashed, so any change to the pixels changes the digest. Bytes that don't
+ *  parse are hashed whole under another prefix: they match only a
+ *  byte-identical file, never a parsed one. */
+export function imageDigest(bytes) {
+  const b = Buffer.from(bytes);
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    const parts = [b.subarray(0, 2)];
+    for (let i = 2; i + 4 <= b.length && b[i] === 0xff;) {
+      const marker = b[i + 1];
+      if (marker === 0xda) {   // start of scan: the image data, to the end of the file
+        parts.push(b.subarray(i));
+        const hash = createHash('sha256').update('jpeg:');
+        for (const p of parts) hash.update(p);
+        return hash.digest('hex');
+      }
+      const end = i + 2 + b.readUInt16BE(i + 2);
+      if (end > b.length || end < i + 4) break;
+      const skip = marker === 0xed || (marker === 0xe1 && harmlessExif(b.subarray(i + 4, end)));
+      if (!skip) parts.push(b.subarray(i, end));
+      i = end;
+    }
+  }
+  return createHash('sha256').update('raw:').update(b).digest('hex');
 }
 
 // ---------------------------------------------------------------- fetching
@@ -415,9 +481,13 @@ async function tourEntries() {
   for (const r of await loadCatalog()) {
     const appId = r?.trackId;
     if (!Number.isSafeInteger(appId) || isHidden(appId)) continue;
-    // iOS apps only: the tour frames every screenshot as a phone. Stderr
-    // (2026-10-01, kind 'mac-software') lists landscape Mac windows under
-    // screenshotUrls, which came back 600x375 inside a 600x1300 phone frame.
+    // iOS apps only: the tour frames every screenshot as a phone. A Mac-only
+    // listing (kind 'mac-software') puts landscape Mac windows under
+    // screenshotUrls: Stderr's came back 600x375 inside a 600x1300 phone frame
+    // on 2026-10-01. Stderr has since shipped for iPhone and iPad (kind
+    // 'software', portrait shots, 2026-12-01) and is toured like any other.
+    // An iPad-only app (Salon Turns) has no iPhone screenshots, so MIN_SHOTS
+    // below leaves it out.
     if (r.kind !== undefined && r.kind !== 'software') continue;
     const shots = selectShots(r);
     const description = String(r.description ?? '').slice(0, MAX_DESCRIPTION_CHARS);
@@ -470,6 +540,15 @@ function snapshotData() {
   return snapshot;
 }
 
+/** The committed file as scripts/tour-snapshot.mjs reads it before
+ *  rewriting it: { data } ({} when there is none yet) or { error }. Unlike
+ *  serving above, a file that does not parse is never "empty" here: --carry
+ *  and live runs write back everything they read, so an empty start would
+ *  delete every reviewed tour. */
+export function readSnapshotFile(file = SNAPSHOT_FILE) {
+  return readJsonFile(file, { missing: {}, check: (d) => (isObject(d) ? null : 'not a JSON object of app ids') });
+}
+
 const isTour = (t) => isObject(t) && typeof t.tourKey === 'string' && Array.isArray(t.shots)
   && Array.isArray(t.callouts) && isObject(t.dropped);
 
@@ -491,24 +570,125 @@ function remember(key, entry) {
   while (cache.size > MAX_CACHED_TOURS) cache.delete(cache.keys().next().value);
 }
 
-/** A ready tour for the current key: the reviewed snapshot first, then a
- *  live tour this instance already generated. Copies, so a caller can't
+// ---------------------------------------------------------------- carry over a release
+
+const DIGEST = /^[0-9a-f]{64}$/;
+const digestsOf = (urls) => Promise.all(urls.map(async (url) => imageDigest(await fetchShot(url))));
+// The local date: a carry is mostly John's --carry run, so it should read as
+// his day, not UTC's (Vercel's clock is UTC either way).
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * The reviewed tour of an earlier tourKey, moved onto the app's current key
+ * only when nothing its pins rest on has changed: the same number of
+ * screenshots, each with the same image data in the same order
+ * (imageDigest), and every reviewed callout still passing validateTour
+ * against today's description. Anything else keeps it off the new key. A
+ * release re-uploads every screenshot under a new URL, so the exact key alone
+ * retired 14 of 15 reviewed tours in November 2026 without one pixel changing.
+ *
+ * Never calls the model. Fetches the current screenshots, plus the old ones
+ * for an entry written before shotDigests existed. Returns { entry }, the
+ * carried snapshot entry (the reviewed pins and tour.dropped, with its review
+ * removals, as they were; provenance in receipt.carriedFrom), or { reason }
+ * it can't be carried. Throws when a screenshot fetch fails.
+ */
+export async function carryForward(app) {
+  const data = snapshotData();
+  const entry = Object.hasOwn(data, String(app.appId)) ? data[String(app.appId)] : null;
+  if (!isObject(entry) || !isTour(entry.tour) || entry.tour.appId !== app.appId) return { reason: 'no reviewed tour' };
+  const old = entry.tour;
+  if (old.tourKey === app.tourKey) return { reason: 'already current' };
+  const n = app.shots.length;
+  if (old.shots.length !== n) return { reason: `${old.shots.length} screenshots then, ${n} now` };
+  const recorded = Array.isArray(old.shotDigests) && old.shotDigests.length === n
+    && old.shotDigests.every((d) => typeof d === 'string' && DIGEST.test(d));
+  const [before, now] = await Promise.all([
+    recorded ? old.shotDigests : digestsOf(old.shots.map((s) => s?.url)),
+    digestsOf(app.shots),
+  ]);
+  const changed = now.flatMap((d, i) => (d === before[i] ? [] : [i + 1]));
+  if (changed.length) return { reason: `screenshot ${changed.join(', ')} changed` };
+  // The reviewed callouts, not the automatic pass rule: review may leave a
+  // screenshot without a pin (Homefolio's first, Clean Sheet's third).
+  const v = validateTour({ callouts: old.callouts }, { n, description: app.description });
+  if (v.dropped.count || v.callouts.length !== old.callouts.length) {
+    return { reason: `${v.dropped.count} reviewed callout(s) no longer ground: ${Object.keys(v.dropped.reasons).join(', ')}` };
+  }
+  return {
+    entry: {
+      tour: {
+        appId: app.appId,
+        name: app.name,
+        version: app.version,
+        tourKey: app.tourKey,
+        shots: app.shots.map((url) => ({ url })),
+        shotDigests: now,
+        // Quotes as today's listing spells them (validateTour hands back the
+        // current span); boxes, labels and order are the reviewed ones.
+        callouts: v.callouts,
+        dropped: structuredClone(old.dropped),
+      },
+      receipt: {
+        ...(isObject(entry.receipt) ? structuredClone(entry.receipt) : {}),
+        carriedFrom: { tourKey: old.tourKey, version: String(old.version ?? ''), on: today() },
+      },
+    },
+  };
+}
+
+// Carry attempts per tourKey, shared by concurrent requests: tourKey ->
+// { pending: Promise<entry | null>, failedAt }. An answer (carried, or why
+// not) holds for the key's life. A failed fetch is retried, but at most once
+// a minute: GET is unauthenticated, and during an mzstatic outage every
+// request would otherwise refetch up to 8 screenshots.
+const carried = new Map();
+const CARRY_RETRY_MS = 60_000;
+
+function carriedTour(app) {
+  // No entry for this app: nothing to carry, so nothing to fetch.
+  if (!Object.hasOwn(snapshotData(), String(app.appId))) return null;
+  const memo = carried.get(app.tourKey);
+  if (memo && !(memo.failedAt && Date.now() - memo.failedAt >= CARRY_RETRY_MS)) return memo.pending;
+  const next = { failedAt: 0, pending: null };
+  next.pending = carryForward(app).then(
+    ({ entry }) => entry ?? null,
+    (err) => {
+      next.failedAt = Date.now();
+      console.warn(`tours: carry check failed for ${app.appId}: ${err?.message ?? err}`);
+      return null;
+    },
+  );
+  carried.delete(app.tourKey);
+  carried.set(app.tourKey, next);
+  while (carried.size > MAX_CACHED_TOURS) carried.delete(carried.keys().next().value);
+  return next.pending;
+}
+
+/** A ready tour for the app's current key, never a model call: the reviewed
+ *  snapshot, then a reviewed tour carried over from an earlier key, then a
+ *  live tour this instance already generated. Reviewed first, so a cached
+ *  unreviewed run never hides a reviewed one. Copies, so a caller can't
  *  edit what the next visitor is served. */
-function readyTour(appId, key) {
-  const snap = snapshotFor(appId, key);
+async function readyTour(app) {
+  const snap = snapshotFor(app.appId, app.tourKey) ?? await carriedTour(app);
   if (snap) return { tour: structuredClone(snap.tour), receipt: structuredClone(snap.receipt ?? null), source: 'snapshot' };
-  const hit = cache.get(key);
+  const hit = cache.get(app.tourKey);
   return hit ? { ...structuredClone(hit), source: 'cache' } : null;
 }
 
 /** GET's view of one app: 'hit' with the tour, 'stale' when the caller's key
  *  is not the current one, 'miss' when only a live tour would do, or
- *  'not-in-tour'. Never calls the model. */
+ *  'not-in-tour'. Never calls the model; the first look at a key after a
+ *  release may fetch its screenshots to carry the reviewed tour over. */
 export async function lookupTour(appId, key) {
   const app = await tourApp(appId);
   if (!app) return { state: 'not-in-tour' };
   if (key !== app.tourKey) return { state: 'stale', tourKey: app.tourKey };
-  const ready = readyTour(appId, app.tourKey);
+  const ready = await readyTour(app);
   return ready ? { state: 'hit', ...ready } : { state: 'miss' };
 }
 
@@ -534,6 +714,7 @@ const ceilingReached = () => Object.assign(new Error('live tour ceiling reached'
 export function _setSnapshotForTests(data) { snapshot = data ?? null; }
 export function _resetForTests() {
   cache.clear();
+  carried.clear();
   liveStarts = [];
   snapshot = null;
   fetcher = (...args) => fetch(...args);
@@ -650,20 +831,25 @@ const imageTokensOf = (usage) => (Array.isArray(usage?.promptTokensDetails) ? us
  *     for fetch_screenshots, read_listing, gemini and grounding_check
  *   {type:'tour', tour, receipt, source}   source 'live', 'cache' or 'snapshot'
  *   {type:'done', model}
- * Without fresh:true a snapshot or cached tour for the current tourKey is
- * returned with no model call. A live tour is at most two generateContent
- * calls: a failed attempt (bad grounding, MAX_TOKENS, a filter or block) gets
- * one corrective retry, and a second failure throws code BAD_TOUR. Throws
+ * Without fresh:true a snapshot (exact or carried over a release) or cached
+ * tour for the current tourKey is returned with no model call. A live tour is
+ * at most two generateContent calls of at most MODEL_TIMEOUT_MS each: a
+ * failed attempt (bad grounding, MAX_TOKENS, a filter or block) gets one
+ * corrective retry, and a second failure throws code BAD_TOUR. Throws
  * NOT_IN_TOUR for a hidden or unknown app, LIVE_CEILING past the hourly
- * ceiling, and NO_KEY without credentials.
+ * ceiling, MODEL_TIMEOUT for a call that ran out of time (not retried), and
+ * NO_KEY without credentials.
  *
  * @param {{appId:number, fresh?:boolean}} request
  * @param {AbortSignal} [signal] stop spending quota once the visitor is gone
  * @param {(event: object) => void} [emit]
- * @param {{ai?: object}} [deps] test seam: a stand-in for the GenAI client
+ * @param {{ai?: object, modelTimeoutMs?: number}} [deps] test seams: a
+ *   stand-in for the GenAI client, and a shorter per-call timeout
  * @returns {Promise<{tour:object, receipt:object, source:string}>}
  */
-export async function generateTour({ appId, fresh = false } = {}, signal, emit = () => {}, { ai } = {}) {
+export async function generateTour(
+  { appId, fresh = false } = {}, signal, emit = () => {}, { ai, modelTimeoutMs = MODEL_TIMEOUT_MS } = {},
+) {
   const send = (event) => { if (!signal?.aborted) emit(event); };
   const stopIfGone = () => { if (signal?.aborted) throw signal.reason ?? new Error('aborted'); };
   if (!Number.isSafeInteger(appId)) throw badRequest();
@@ -673,7 +859,9 @@ export async function generateTour({ appId, fresh = false } = {}, signal, emit =
   stopIfGone();
 
   if (fresh !== true) {
-    const ready = readyTour(app.appId, app.tourKey);
+    const ready = await readyTour(app);
+    // A carry check can fetch screenshots; the visitor may be gone by now.
+    stopIfGone();
     if (ready) {
       send({ type: 'tour', ...ready });
       send({ type: 'done', model: ready.receipt?.model ?? MODEL });
@@ -714,7 +902,6 @@ export async function generateTour({ appId, fresh = false } = {}, signal, emit =
     // thinkingLevel, not thinkingBudget (Gemini 3.5 rejects the budget; see
     // agent.mjs). No includeThoughts: thought text never reaches a visitor.
     thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    ...(signal ? { abortSignal: signal } : {}),
   };
   const receipt = {
     model: MODEL, ms: 0, promptTokenCount: 0, imageTokens: 0, candidatesTokenCount: 0,
@@ -735,7 +922,19 @@ export async function generateTour({ appId, fresh = false } = {}, signal, emit =
     const out = await step(send, 'gemini', { model: MODEL, attempt, screenshots: n, mediaResolution: MEDIA_RESOLUTION },
       async () => {
         const t0 = Date.now();
-        const response = await client.models.generateContent({ model: MODEL, contents, config });
+        // A fresh timer per attempt, linked to the visitor's signal: either
+        // one stops the call. Only the timer's own expiry is MODEL_TIMEOUT.
+        const timer = AbortSignal.timeout(modelTimeoutMs);
+        const abortSignal = signal ? AbortSignal.any([signal, timer]) : timer;
+        let response;
+        try {
+          response = await client.models.generateContent({ model: MODEL, contents, config: { ...config, abortSignal } });
+        } catch (err) {
+          if (timer.aborted && !signal?.aborted) {
+            throw Object.assign(new Error(`the model call timed out after ${modelTimeoutMs / 1000} s`), { code: 'MODEL_TIMEOUT' });
+          }
+          throw err;
+        }
         ms = Date.now() - t0;
         // The receipt is the whole bill, so a retry's tokens are added in.
         const usage = response?.usageMetadata ?? {};
@@ -763,6 +962,9 @@ export async function generateTour({ appId, fresh = false } = {}, signal, emit =
           version: app.version,
           tourKey: app.tourKey,
           shots: app.shots.map((url) => ({ url })),
+          // What the model saw, so the next release can be checked against
+          // it (carryForward) without refetching the old screenshots.
+          shotDigests: images.map(imageDigest),
           callouts: v.callouts,
           dropped: v.dropped,
         };

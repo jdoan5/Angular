@@ -38,11 +38,26 @@ type StreamEvent =
   | { type: 'game'; token: string; asked: number; remaining: number; over: boolean }
   | { type: 'error'; error: string };
 
+/** The visitor-facing reason a request failed. JSON error bodies come from
+ *  our own API and are written for visitors; anything else is a platform
+ *  page (a Vercel timeout, say), so it gets a plain sentence, not "HTTP 504". */
+function failureText(status: number, body: string): string {
+  try {
+    const parsed = JSON.parse(body);
+    if (typeof parsed?.error === 'string' && parsed.error) return parsed.error;
+  } catch { /* not ours */ }
+  if (status === 429) return 'Too many requests — try again in a minute.';
+  return `The lab couldn't finish that answer (HTTP ${status}).`;
+}
+
 /** Talks to the server-side agents (POST /api/agent, NDJSON streaming). The
  *  Gemini key never reaches the browser — this service only ever sees events. */
 @Injectable({ providedIn: 'root' })
 export class AgentService {
-  readonly configured = signal<boolean | null>(null);
+  /** GET /api/agent: 'no-key' means the server answered without credentials,
+   *  'down' that it didn't answer at all. null until the first check. */
+  readonly health = signal<'ok' | 'no-key' | 'down' | null>(null);
+  readonly checking = signal(false);
   private readonly states = new Map<string, AgentChatState>();
 
   state(agentId: string): AgentChatState {
@@ -62,14 +77,30 @@ export class AgentService {
   }
 
   async checkHealth(): Promise<void> {
+    if (this.checking()) return;
+    this.checking.set(true);
     try {
       const res = await fetch('/api/agent');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      this.configured.set(Boolean(data.hasKey));
+      this.health.set(data?.hasKey ? 'ok' : 'no-key');
     } catch {
-      this.configured.set(false);
+      this.health.set('down');
+    } finally {
+      this.checking.set(false);
     }
+  }
+
+  /** Re-ask the question whose answer just failed. The failed pair leaves
+   *  the thread first, so the retry reads as one exchange, not two. */
+  retry(agentId: string): void {
+    const s = this.state(agentId);
+    const msgs = s.messages();
+    const answer = msgs.at(-1);
+    const question = msgs.at(-2);
+    if (s.busy() || answer?.role !== 'model' || !answer.error || question?.role !== 'user') return;
+    s.messages.set(msgs.slice(0, -2));
+    void this.send(agentId, question.text);
   }
 
   async send(agentId: string, message: string): Promise<void> {
@@ -100,13 +131,7 @@ export class AgentService {
       if (!res.ok) {
         // Platform errors (e.g. Vercel timeouts) return non-JSON bodies — read
         // as text and only parse opportunistically.
-        const body = await res.text();
-        let msg = `HTTP ${res.status}`;
-        try {
-          const parsed = JSON.parse(body);
-          if (parsed?.error) msg = parsed.error;
-        } catch { /* keep the status message */ }
-        throw new Error(msg);
+        throw new Error(failureText(res.status, await res.text()));
       }
       if (!res.body) throw new Error('Streaming not supported by this browser.');
 
@@ -160,12 +185,17 @@ export class AgentService {
           : { ...p, pending: false, error: true, text: 'The agent did not produce an answer — try rephrasing.' }
       );
     } catch (err) {
+      // fetch rejects with a TypeError when the network is down.
+      const reason =
+        err instanceof TypeError
+          ? 'Could not reach the lab — check your connection.'
+          : err instanceof Error ? err.message : String(err);
       this.markLastUserErrored(s);
       this.updatePending(s, (p) => ({
         ...p,
         pending: false,
         error: true,
-        text: `Something went wrong: ${err instanceof Error ? err.message : err}`,
+        text: `Something went wrong: ${reason}`,
       }));
     } finally {
       s.busy.set(false);

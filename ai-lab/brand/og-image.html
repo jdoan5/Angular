@@ -23,9 +23,8 @@
   .sub { margin: 16px 0 0; font-size: 30px; line-height: 1.25; color: #b3b5e6; }
   .grid { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .card { background: rgba(26, 24, 56, 0.86); border: 2px solid #3a3a6e; border-radius: 20px; padding: 13px 24px; }
-  /* Five stages: the fifth spans both columns, title and caption on one line. */
-  .card.wide { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 18px; }
-  .card.wide span { margin-top: 0; }
+  /* Six stages: three rows of two (the grid sits about 30px higher than the
+     five did, still clear of the subtitle). */
   .card.lead { border-color: #ffd23b; }
   .card b { display: block; font-size: 27px; font-weight: 700; }
   .card span { display: block; margin-top: 4px; font-size: 22px; color: #4cd9c7; }
@@ -61,7 +60,8 @@
       <div class="card"><b>App Review Analyst</b><span>streamed tool-calling loop</span></div>
       <div class="card"><b>Portfolio Concierge</b><span>grounded answers, no guessing</span></div>
       <div class="card"><b>Math Mission Maker</b><span>schema-validated output</span></div>
-      <div class="card wide"><b>Screenshot Tour</b><span>Gemini reads real App Store screenshots; every pin quotes the listing</span></div>
+      <div class="card"><b>Screenshot Tour</b><span>every pin quotes the App Store listing</span></div>
+      <div class="card"><b>Ran and Lied</b><span>Gemini reads Python, then runs it</span></div>
     </div>
 
     <div class="foot">
