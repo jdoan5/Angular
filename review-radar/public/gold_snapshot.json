@@ -1,57 +1,57 @@
 {
   "totals": {
-    "reviews_collected": 10192,
-    "overall_avg_rating": 3.99,
+    "reviews_collected": 11485,
+    "overall_avg_rating": 4.02,
     "apps_tracked": 6
   },
   "overview": [
     {
       "app_name": "Productive - Habit Tracker",
-      "reviews_collected": 947,
+      "reviews_collected": 948,
       "avg_rating": 3.12,
       "versions_seen": 144,
       "oldest_review_at": "2017-08-08T12:04:43.000Z",
-      "newest_review_at": "2026-11-02T13:01:58.000Z"
+      "newest_review_at": "2026-11-09T17:44:34.000Z"
     },
     {
       "app_name": "Habit Tracker",
-      "reviews_collected": 1043,
-      "avg_rating": 4.16,
-      "versions_seen": 214,
+      "reviews_collected": 1065,
+      "avg_rating": 4.14,
+      "versions_seen": 218,
       "oldest_review_at": "2019-01-29T10:35:04.000Z",
-      "newest_review_at": "2026-11-04T02:34:52.000Z"
+      "newest_review_at": "2026-12-01T05:54:07.000Z"
     },
     {
       "app_name": "Atoms - from Atomic Habits",
-      "reviews_collected": 539,
+      "reviews_collected": 544,
       "avg_rating": 3.73,
       "versions_seen": 41,
       "oldest_review_at": "2024-02-22T04:00:34.000Z",
-      "newest_review_at": "2026-10-31T16:21:49.000Z"
+      "newest_review_at": "2026-11-28T23:48:47.000Z"
     },
     {
       "app_name": "Finch: Self-Care Pet",
-      "reviews_collected": 2220,
-      "avg_rating": 4.61,
-      "versions_seen": 304,
+      "reviews_collected": 2708,
+      "avg_rating": 4.62,
+      "versions_seen": 311,
       "oldest_review_at": "2021-10-19T13:59:17.000Z",
-      "newest_review_at": "2026-11-05T00:05:26.000Z"
+      "newest_review_at": "2026-12-01T06:49:03.000Z"
     },
     {
       "app_name": "HabitKit",
-      "reviews_collected": 216,
+      "reviews_collected": 226,
       "avg_rating": 4.58,
-      "versions_seen": 57,
+      "versions_seen": 60,
       "oldest_review_at": "2022-11-28T01:43:59.000Z",
-      "newest_review_at": "2026-11-03T21:19:59.000Z"
+      "newest_review_at": "2026-11-25T10:23:19.000Z"
     },
     {
       "app_name": "Duolingo (high-volume control)",
-      "reviews_collected": 5227,
-      "avg_rating": 3.85,
-      "versions_seen": 267,
+      "reviews_collected": 5994,
+      "avg_rating": 3.88,
+      "versions_seen": 269,
       "oldest_review_at": "2017-09-10T02:37:43.000Z",
-      "newest_review_at": "2026-11-05T00:47:27.000Z"
+      "newest_review_at": "2026-12-01T08:40:23.000Z"
     }
   ],
   "rating_by_version": [
@@ -75,6 +75,13 @@
       "n_reviews": 20,
       "avg_rating": 3.5,
       "first_review_at": "2026-03-22T14:20:49.000Z"
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "app_version": "7.101.1",
+      "n_reviews": 21,
+      "avg_rating": 4.05,
+      "first_review_at": "2025-12-03T19:01:40.000Z"
     },
     {
       "app_name": "Finch: Self-Care Pet",
@@ -233,8 +240,8 @@
     {
       "app_name": "Duolingo (high-volume control)",
       "app_version": "7.147.1",
-      "n_reviews": 124,
-      "avg_rating": 4.1,
+      "n_reviews": 390,
+      "avg_rating": 4.06,
       "first_review_at": "2026-11-04T16:21:58.000Z"
     },
     {
@@ -324,8 +331,8 @@
     {
       "app_name": "Finch: Self-Care Pet",
       "app_version": "3.73.234",
-      "n_reviews": 50,
-      "avg_rating": 4.72,
+      "n_reviews": 51,
+      "avg_rating": 4.71,
       "first_review_at": "2026-11-02T13:35:35.000Z"
     },
     {
@@ -400,6 +407,13 @@
     },
     {
       "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.235",
+      "n_reviews": 34,
+      "avg_rating": 4.74,
+      "first_review_at": "2026-11-04T17:10:36.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
       "app_version": "3.73.231",
       "n_reviews": 98,
       "avg_rating": 4.66,
@@ -450,8 +464,8 @@
     {
       "app_name": "Atoms - from Atomic Habits",
       "app_version": "3.5.0",
-      "n_reviews": 41,
-      "avg_rating": 3.61,
+      "n_reviews": 46,
+      "avg_rating": 3.65,
       "first_review_at": "2026-02-17T04:03:08.000Z"
     },
     {
@@ -481,6 +495,69 @@
       "n_reviews": 21,
       "avg_rating": 4.0,
       "first_review_at": "2026-01-10T13:12:54.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.236",
+      "n_reviews": 75,
+      "avg_rating": 4.73,
+      "first_review_at": "2026-11-06T13:38:07.000Z"
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "app_version": "7.149.2",
+      "n_reviews": 293,
+      "avg_rating": 4.14,
+      "first_review_at": "2026-11-29T16:00:05.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.239",
+      "n_reviews": 44,
+      "avg_rating": 4.82,
+      "first_review_at": "2026-11-18T16:03:38.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.240",
+      "n_reviews": 110,
+      "avg_rating": 4.85,
+      "first_review_at": "2026-11-20T19:41:47.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.238",
+      "n_reviews": 83,
+      "avg_rating": 4.6,
+      "first_review_at": "2026-11-12T19:47:55.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.237",
+      "n_reviews": 34,
+      "avg_rating": 4.62,
+      "first_review_at": "2026-11-10T20:29:02.000Z"
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "app_version": "7.150.0",
+      "n_reviews": 204,
+      "avg_rating": 3.98,
+      "first_review_at": "2026-11-30T16:34:13.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.242",
+      "n_reviews": 35,
+      "avg_rating": 4.6,
+      "first_review_at": "2026-11-26T01:54:12.000Z"
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.243",
+      "n_reviews": 80,
+      "avg_rating": 4.58,
+      "first_review_at": "2026-11-27T23:42:52.000Z"
     }
   ],
   "weekly_velocity": [
@@ -494,9 +571,9 @@
     {
       "app_name": "Duolingo (high-volume control)",
       "week": "2026-11-02T00:00:00.000Z",
-      "n_reviews": 576,
-      "avg_rating": 4.09,
-      "is_partial_week": true
+      "n_reviews": 843,
+      "avg_rating": 4.08,
+      "is_partial_week": false
     },
     {
       "app_name": "HabitKit",
@@ -1460,9 +1537,9 @@
     {
       "app_name": "Habit Tracker",
       "week": "2026-11-02T00:00:00.000Z",
-      "n_reviews": 3,
-      "avg_rating": 2.67,
-      "is_partial_week": true
+      "n_reviews": 5,
+      "avg_rating": 3.2,
+      "is_partial_week": false
     },
     {
       "app_name": "Finch: Self-Care Pet",
@@ -2309,7 +2386,7 @@
       "week": "2026-11-02T00:00:00.000Z",
       "n_reviews": 2,
       "avg_rating": 3.0,
-      "is_partial_week": true
+      "is_partial_week": false
     },
     {
       "app_name": "Finch: Self-Care Pet",
@@ -2939,7 +3016,7 @@
       "week": "2026-11-02T00:00:00.000Z",
       "n_reviews": 1,
       "avg_rating": 5.0,
-      "is_partial_week": true
+      "is_partial_week": false
     },
     {
       "app_name": "Atoms - from Atomic Habits",
@@ -3553,9 +3630,9 @@
     {
       "app_name": "Finch: Self-Care Pet",
       "week": "2026-11-02T00:00:00.000Z",
-      "n_reviews": 76,
-      "avg_rating": 4.76,
-      "is_partial_week": true
+      "n_reviews": 144,
+      "avg_rating": 4.74,
+      "is_partial_week": false
     },
     {
       "app_name": "Habit Tracker",
@@ -3759,7 +3836,133 @@
       "n_reviews": 1,
       "avg_rating": 5.0,
       "is_partial_week": false
+    },
+    {
+      "app_name": "Atoms - from Atomic Habits",
+      "week": "2026-11-02T00:00:00.000Z",
+      "n_reviews": 2,
+      "avg_rating": 2.5,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Habit Tracker",
+      "week": "2026-11-09T00:00:00.000Z",
+      "n_reviews": 11,
+      "avg_rating": 2.45,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "week": "2026-11-23T00:00:00.000Z",
+      "n_reviews": 156,
+      "avg_rating": 4.78,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "week": "2026-11-23T00:00:00.000Z",
+      "n_reviews": 159,
+      "avg_rating": 4.24,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "week": "2026-11-30T00:00:00.000Z",
+      "n_reviews": 36,
+      "avg_rating": 4.31,
+      "is_partial_week": true
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "week": "2026-11-16T00:00:00.000Z",
+      "n_reviews": 114,
+      "avg_rating": 4.74,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Atoms - from Atomic Habits",
+      "week": "2026-11-23T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 5.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Habit Tracker",
+      "week": "2026-11-23T00:00:00.000Z",
+      "n_reviews": 6,
+      "avg_rating": 4.67,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Finch: Self-Care Pet",
+      "week": "2026-11-09T00:00:00.000Z",
+      "n_reviews": 114,
+      "avg_rating": 4.65,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Productive - Habit Tracker",
+      "week": "2026-11-09T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 2.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "week": "2026-11-30T00:00:00.000Z",
+      "n_reviews": 341,
+      "avg_rating": 4.0,
+      "is_partial_week": true
+    },
+    {
+      "app_name": "Atoms - from Atomic Habits",
+      "week": "2026-11-09T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 5.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "HabitKit",
+      "week": "2026-11-16T00:00:00.000Z",
+      "n_reviews": 5,
+      "avg_rating": 4.2,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "HabitKit",
+      "week": "2026-11-23T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 5.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Habit Tracker",
+      "week": "2026-11-30T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 4.0,
+      "is_partial_week": true
+    },
+    {
+      "app_name": "HabitKit",
+      "week": "2026-11-09T00:00:00.000Z",
+      "n_reviews": 4,
+      "avg_rating": 5.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Atoms - from Atomic Habits",
+      "week": "2026-11-16T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 5.0,
+      "is_partial_week": false
+    },
+    {
+      "app_name": "Habit Tracker",
+      "week": "2026-11-16T00:00:00.000Z",
+      "n_reviews": 2,
+      "avg_rating": 3.0,
+      "is_partial_week": false
     }
   ],
-  "generated_at": "2026-11-06T20:01:25Z"
+  "generated_at": "2026-12-02T18:50:12Z"
 }
