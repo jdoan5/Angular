@@ -613,7 +613,15 @@ function hungAI() {
       generateContent: ({ config }) => {
         configs.push(config);
         return new Promise((_, reject) => {
-          config.abortSignal.addEventListener('abort', () => reject(config.abortSignal.reason), { once: true });
+          // Hold the event loop open the way a real socket would. The only
+          // other timer is AbortSignal.timeout's, which is unref'd, so on
+          // Node 22 the loop drains, the test runner gives up on this test
+          // and cancels every test after it in the file.
+          const socket = setInterval(() => {}, 1000);
+          config.abortSignal.addEventListener('abort', () => {
+            clearInterval(socket);
+            reject(config.abortSignal.reason);
+          }, { once: true });
         });
       },
     },
