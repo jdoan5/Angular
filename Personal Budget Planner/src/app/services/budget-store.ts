@@ -66,6 +66,7 @@ function centsOfType(list: Transaction[], type: Transaction['type']): number {
  *   and that key is not written, so saved data is never replaced.
  * - A `storage` listener picks up changes made in other tabs, so a stale tab
  *   doesn't overwrite them on its next save.
+ * - `restore()` replaces both lists at once, from a backup file.
  * - All money sums are done in whole cents.
  * - The selected month follows today (across midnight, and when the tab comes
  *   back into view) while the user is on the current month.
@@ -302,6 +303,25 @@ export class BudgetStore {
   resetAll(): void {
     this.saveTransactions([]);
     this.goToCurrentMonth();
+  }
+
+  /**
+   * Replaces every transaction and budget limit with a backup's. The lists are
+   * checked again here, so the store stays the one gatekeeper. Both keys are
+   * written even if the first write fails; returns true only if both saved.
+   * Memory holds the restored data either way, and a failed write raises the
+   * storage notice. `pbp.ui` (the banner flag) is left alone. Goes back to the
+   * current month. Other tabs pick the change up through their storage listener.
+   */
+  restore(transactions: readonly Transaction[], budgets: readonly CategoryBudget[]): boolean {
+    const nextTransactions = normaliseTransactions(transactions).items;
+    const nextBudgets = normaliseBudgets(budgets).items;
+    this.transactionsSig.set(nextTransactions);
+    this.budgetsSig.set(nextBudgets);
+    const transactionsSaved = this.storage.set(TX_KEY, nextTransactions);
+    const budgetsSaved = this.storage.set(BUDGET_KEY, nextBudgets);
+    this.goToCurrentMonth();
+    return transactionsSaved && budgetsSaved;
   }
 
   dismissSampleBanner(): void {

@@ -233,6 +233,14 @@ describe('App shell', () => {
     expect(el.querySelector('footer')?.textContent).toContain('Saved in this browser only');
   });
 
+  it('offers Download backup and Restore from backup… in the footer', async () => {
+    const { el } = await load();
+    const footer = el.querySelector<HTMLElement>('footer')!;
+    expect(button(footer, 'Download backup')).toBeDefined();
+    expect(button(footer, 'Restore from backup…')).toBeDefined();
+    expect(footer.querySelector('[role="status"]')).not.toBeNull();
+  });
+
   describe('focus after a route change', () => {
     it('leaves focus alone on the first load', async () => {
       const { el } = await load();

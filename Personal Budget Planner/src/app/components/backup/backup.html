@@ -1,0 +1,88 @@
+<div class="actions">
+  <button type="button" class="btn btn-ghost" (click)="download()">Download backup</button>
+  <button #restoreButton type="button" class="btn btn-ghost" (click)="chooseFile()">
+    Restore from backup…
+  </button>
+</div>
+
+<!-- Opened by the Restore button; kept out of the tab order and the accessibility tree. -->
+<input
+  #fileInput
+  type="file"
+  class="visually-hidden"
+  accept=".json,application/json"
+  tabindex="-1"
+  aria-hidden="true"
+  (change)="onFileChosen()"
+/>
+
+@if (dialog(); as d) {
+  <dialog
+    #dialog
+    class="modal card"
+    aria-labelledby="backup-dialog-title"
+    aria-describedby="backup-dialog-desc"
+    (cancel)="onCancel($event)"
+    (close)="closeDialog()"
+  >
+    @if (d.kind === 'offer') {
+      <header class="modal-head">
+        <h2 id="backup-dialog-title">Restore this backup?</h2>
+      </header>
+      <div class="modal-body">
+        <!-- Also the dialog's description, read as one run of text: each fact ends with a full stop. -->
+        <div id="backup-dialog-desc" class="desc">
+          <ul class="facts">
+            <li>{{ d.transactionsLine }}.</li>
+            <li>{{ d.budgetsLine }}.</li>
+            @if (d.madeOn) {
+              <li>Made {{ d.madeOn }}.</li>
+            }
+          </ul>
+          @if (d.skipped) {
+            <p>{{ d.skipped }}</p>
+          }
+          <p class="replace-note" [class.warning]="!replacesNothing()">{{ replaceWarning() }}</p>
+        </div>
+        <div class="backup-first">
+          <button type="button" class="btn btn-ghost" (click)="downloadFirst()">
+            Download current data first
+          </button>
+          <p class="dialog-status" role="status">{{ dialogStatus() }}</p>
+        </div>
+        <footer class="modal-foot">
+          <button
+            #initialFocus
+            type="button"
+            class="btn btn-ghost"
+            autofocus
+            (click)="closeDialog()"
+          >
+            Cancel
+          </button>
+          <button type="button" class="btn btn-danger" (click)="replace()">Replace my data</button>
+        </footer>
+      </div>
+    } @else {
+      <header class="modal-head">
+        <h2 id="backup-dialog-title">Can't restore this file</h2>
+      </header>
+      <div class="modal-body">
+        <p id="backup-dialog-desc">{{ d.message }}</p>
+        <footer class="modal-foot">
+          <button
+            #initialFocus
+            type="button"
+            class="btn btn-primary"
+            autofocus
+            (click)="closeDialog()"
+          >
+            Close
+          </button>
+        </footer>
+      </div>
+    }
+  </dialog>
+}
+
+<p class="status" role="status">{{ status() }}</p>

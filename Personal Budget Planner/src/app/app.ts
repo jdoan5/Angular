@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Backup } from './components/backup/backup';
 import { MinusSignPipe } from './pipes/minus-sign';
 import { BudgetStore } from './services/budget-store';
 import { StorageProblem, StorageService } from './services/storage';
@@ -34,7 +35,7 @@ function pathOf(url: string): string {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CurrencyPipe, MinusSignPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CurrencyPipe, MinusSignPipe, Backup],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

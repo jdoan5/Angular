@@ -139,6 +139,15 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
 .btn-ghost:hover {
   background: var(--surface-2);
 }
+/* For an action that replaces or removes data. White on --expense is 4.7:1
+   (AA for this text size, with little to spare); the hover colour is 6.3:1. */
+.btn-danger {
+  background: var(--expense);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #be123c;
+}
 .btn-danger-ghost {
   background: transparent;
   color: var(--expense);

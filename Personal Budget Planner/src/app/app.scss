@@ -131,16 +131,23 @@
   font-size: 0.88rem;
 }
 
+/* The sentence, then the backup buttons and their status line, centred.
+   Only the sentence is set small here, so the restore dialog inside
+   <app-backup> keeps the body text size. */
 .footer {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 0 1.5rem 2rem;
+  padding: 0 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
   text-align: center;
-  font-size: 0.8rem;
   color: var(--text-muted);
 }
 .footer p {
   margin: 0;
+  font-size: 0.8rem;
 }
 
 @media (max-width: 640px) {

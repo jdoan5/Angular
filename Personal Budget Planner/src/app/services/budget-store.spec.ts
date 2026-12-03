@@ -554,6 +554,113 @@ describe('BudgetStore', () => {
     });
   });
 
+  describe('restore', () => {
+    const BACKUP_ROWS = [
+      row({ id: 'b1', amount: 40, date: '2025-06-01' }),
+      row({ id: 'b2', type: 'income', category: 'Salary', amount: 3000, date: '2025-07-01' }),
+    ];
+    const BACKUP_BUDGETS = [
+      { category: 'Food', limit: 300 },
+      { category: 'Health', limit: 0 },
+    ];
+
+    it('replaces both lists, saves both keys, and a reload sees them', () => {
+      const store = TestBed.inject(BudgetStore);
+      expect(store.hasSampleData()).toBe(true);
+
+      expect(store.restore(BACKUP_ROWS, BACKUP_BUDGETS)).toBe(true);
+
+      expect(store.transactions().map((t) => t.id)).toEqual(['b2', 'b1']);
+      expect(store.budgets()).toEqual(BACKUP_BUDGETS);
+      expect(store.hasSampleData()).toBe(false);
+      expect(stored<Transaction[]>(TX_KEY)).toEqual(BACKUP_ROWS);
+      expect(stored(BUDGET_KEY)).toEqual(BACKUP_BUDGETS);
+      expect(TestBed.inject(StorageService).problem()).toBe('none');
+
+      const reloaded = openTab();
+      expect(reloaded.transactions()).toEqual(store.transactions());
+      expect(reloaded.budgets()).toEqual(BACKUP_BUDGETS);
+    });
+
+    it('checks the rows again, like any saved data', () => {
+      const store = TestBed.inject(BudgetStore);
+      const bad = { ...row({ id: 'bad' }), amount: -1 };
+      expect(store.restore([...BACKUP_ROWS, bad], [...BACKUP_BUDGETS, { category: 'Food', limit: 5 }])).toBe(true);
+      expect(store.transactions().map((t) => t.id)).toEqual(['b2', 'b1']);
+      expect(store.budgets()).toEqual(BACKUP_BUDGETS);
+    });
+
+    it.each([TX_KEY, BUDGET_KEY])(
+      'still writes the other key when saving %s throws, returns false, and keeps the restored data in memory',
+      (failingKey) => {
+        const store = TestBed.inject(BudgetStore);
+        const before = localStorage.getItem(failingKey);
+        const real = Storage.prototype.setItem;
+        const setItem = vi
+          .spyOn(Storage.prototype, 'setItem')
+          .mockImplementation(function (this: Storage, key: string, value: string) {
+            if (key === failingKey) throw new DOMException('full', 'QuotaExceededError');
+            real.call(this, key, value);
+          });
+
+        expect(store.restore(BACKUP_ROWS, BACKUP_BUDGETS)).toBe(false);
+
+        expect(setItem.mock.calls.map(([key]) => key)).toEqual([TX_KEY, BUDGET_KEY]);
+        expect(localStorage.getItem(failingKey)).toBe(before);
+        if (failingKey === TX_KEY) expect(stored(BUDGET_KEY)).toEqual(BACKUP_BUDGETS);
+        else expect(stored(TX_KEY)).toEqual(BACKUP_ROWS);
+        expect(store.transactions().map((t) => t.id)).toEqual(['b2', 'b1']);
+        expect(store.budgets()).toEqual(BACKUP_BUDGETS);
+        expect(TestBed.inject(StorageService).problem()).toBe('unavailable');
+      },
+    );
+
+    it('leaves pbp.ui (the dismissed banner) alone', () => {
+      const store = TestBed.inject(BudgetStore);
+      store.dismissSampleBanner();
+      const ui = localStorage.getItem(UI_KEY);
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      const removeItem = vi.spyOn(Storage.prototype, 'removeItem');
+
+      store.restore([row({ id: 'seed-0' })], BACKUP_BUDGETS);
+
+      expect(setItem.mock.calls.map(([key]) => key)).not.toContain(UI_KEY);
+      expect(removeItem).not.toHaveBeenCalled();
+      expect(localStorage.getItem(UI_KEY)).toBe(ui);
+      expect(store.sampleBannerDismissed()).toBe(true);
+    });
+
+    it('goes back to the current month', () => {
+      const store = TestBed.inject(BudgetStore);
+      store.prevMonth();
+      expect(store.selectedMonth()).toBe('2026-11');
+      store.restore(BACKUP_ROWS, BACKUP_BUDGETS);
+      expect(store.selectedMonth()).toBe('2026-12');
+      expect(store.isCurrentMonth()).toBe(true);
+      expect(store.canGoPrev()).toBe(true);
+    });
+
+    it('reaches another tab, and a later change from another tab still applies', () => {
+      localStorage.setItem(TX_KEY, '[]');
+      const tabA = openTab();
+      const tabB = openTab();
+
+      tabA.restore(BACKUP_ROWS, BACKUP_BUDGETS);
+      broadcast(TX_KEY);
+      broadcast(BUDGET_KEY);
+      expect(tabB.transactions().map((t) => t.id)).toEqual(['b2', 'b1']);
+      expect(tabB.budgetFor('Food')).toBe(300);
+
+      tabB.addTransaction(expense({ description: 'from B' }));
+      broadcast(TX_KEY);
+      tabB.setBudget('Food', 450);
+      broadcast(BUDGET_KEY);
+      expect(tabA.transactions().map((t) => t.description)).toContain('from B');
+      expect(tabA.transactions()).toHaveLength(3);
+      expect(tabA.budgetFor('Food')).toBe(450);
+    });
+  });
+
   describe('month navigation', () => {
     it('goes from 2026-01 back to 2025-12', () => {
       vi.setSystemTime(new Date(2026, 0, 15, 12, 0));

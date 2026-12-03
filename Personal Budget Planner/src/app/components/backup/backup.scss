@@ -1,0 +1,139 @@
+/* Footer controls: compact buttons that wrap on narrow screens, then one status line. */
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.actions .btn,
+.backup-first .btn {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.status {
+  margin: 0;
+  /* Room for one line, so the footer doesn't jump when a message appears. */
+  min-height: 1.5em;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The restore dialog: the same look as the transaction form's. It sits in the
+   footer, so it resets the footer's centred, muted text. */
+.modal {
+  width: calc(100% - 2rem);
+  max-width: 440px;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto auto 1rem;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  text-align: start;
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.18s ease;
+}
+.modal::backdrop {
+  background: rgba(18, 23, 41, 0.45);
+  backdrop-filter: blur(2px);
+  animation: fade 0.15s ease;
+}
+@media (min-width: 560px) {
+  .modal {
+    margin: auto;
+  }
+}
+
+.modal-head {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.modal-head h2 {
+  font-size: 1.15rem;
+}
+
+.modal-body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.modal-body p {
+  margin: 0;
+}
+
+.desc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.facts {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.warning {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--expense);
+  border-radius: var(--radius-sm);
+  background: var(--expense-soft);
+  font-weight: 600;
+}
+
+.backup-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.backup-first .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+.dialog-status {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal::backdrop {
+    animation: none;
+  }
+}
+
+/* Forced-colour modes drop the warning's fill; a thicker border keeps it set apart. */
+@media (forced-colors: active) {
+  .warning {
+    border-width: 2px;
+  }
+}

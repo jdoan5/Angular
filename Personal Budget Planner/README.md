@@ -11,6 +11,11 @@ everything is saved in your browser's `localStorage`.
 
 ## What's new (December 2026)
 
+- **Backup and restore.** **Download backup** in the footer saves all your
+  transactions and budget limits as a JSON file. **Restore from backup…**
+  shows what a file holds and replaces the data in this browser only after you
+  confirm. Use it to keep a copy, or to move your data to another browser or
+  device.
 - **Month view.** ‹ › arrows on the Dashboard and Budgets pages step back
   through earlier months, and "This month" returns to today. While you are on
   the current month it follows the calendar: a tab left open over midnight on
@@ -48,12 +53,15 @@ everything is saved in your browser's `localStorage`.
   and search. The dashboard's "Add transaction" button opens the form directly.
 - **Budgets**: a monthly limit per expense category, with spent-vs-limit bars
   that turn red when a category goes over.
+- **Backup**: download all your data as a JSON file, and restore it here or in
+  another browser (see [Backup and restore](#backup-and-restore)).
 
 ## How your data is stored
 
 - Everything lives in this browser's `localStorage` under `pbp.transactions`,
   `pbp.budgets` and `pbp.ui` (whether the sample banner was dismissed). Nothing
-  is sent to a server, and there is no account or sync.
+  is sent to a server, and there is no account or sync. **Download backup** is
+  how you keep a copy outside the browser.
 - The first visit saves sample data (ids starting with `seed-`) and starter
   limits. After Start fresh, or after you delete every transaction, the empty
   list stays empty; the samples never come back on their own.
@@ -63,11 +71,39 @@ everything is saved in your browser's `localStorage`.
 - The Inter font is loaded from Google Fonts, so Google sees each visitor's IP
   address. Self-hosting the font is planned.
 
+## Backup and restore
+
+- **Download backup** (in the footer) saves a file named
+  `budget-planner-backup-yyyy-mm-dd.json`, dated with your local date. It is
+  plain, indented JSON with five fields: `app` (`personal-budget-planner`),
+  `version` (`1`), `exportedAt` (when it was made, in UTC), `transactions` and
+  `budgets`. A very large history is written without the indentation, so the
+  file stays under the 5 MB limit below.
+- **Restore from backup…** opens a file picker. Before anything changes, a
+  dialog shows what the file holds: how many transactions and from which
+  months, how many budget limits, when it was made, and how many entries
+  couldn't be read and will be skipped. **Replace my data** then replaces
+  every transaction and budget limit saved in this browser; **Download current
+  data first** saves a backup of what is there now; **Cancel** changes
+  nothing.
+- The dismissed-banner setting (`pbp.ui`) isn't in the file and isn't changed
+  by a restore.
+- Files over 5 MB are refused, and so are files made by another app or by a
+  newer version of this one. A file this app makes is almost always under
+  5 MB. The exception is a history near the browser's storage limit (tens of
+  thousands of transactions) whose descriptions are mostly accented or
+  non-Latin text, such as Vietnamese or Chinese: those characters take 2 or 3
+  bytes in the file but count as 1 in the browser. Download backup then says
+  that Restore can't read the file; keep it as a copy of your data.
+- The file holds your financial entries in plain text. Keep it somewhere
+  private, and don't share it unless you mean to.
+
 ## Limitations
 
 - **One browser only.** Other browsers, other devices and private windows don't
-  see your data, and clearing this site's data deletes it. There is no export
-  or backup yet.
+  see your data, and clearing this site's data deletes it. Download a backup
+  to keep a copy, and restore it in another browser to move your data there.
+  Nothing is backed up automatically.
 - **US dollars only.** Amounts are shown as USD; there is no currency setting.
   Each amount and limit must be under $1,000,000,000.
 - **Limits are the same every month.** A budget limit applies to every month;
@@ -86,13 +122,16 @@ everything is saved in your browser's `localStorage`.
   problems through a `problem` signal and keeps a copy of unreadable data.
 - `services/normalise.ts`: checks saved rows before they are used.
   `services/seed.ts`: the sample data.
+- `services/backup.ts`: writes and checks backup files, and builds the text
+  the restore dialog shows (pure functions, no Angular).
 - `utils/`: local-date and month helpers (`dates.ts`), cents math
   (`money.ts`) and id generation (`ids.ts`).
 - `models/`: `Transaction`, `CategoryBudget`, and the category list (names,
   colours, emoji).
 - `components/`: `dashboard`, `transactions` and `budgets` (lazy-loaded
-  routes), the `transaction-form` dialog, `month-switcher`, and a
-  dependency-free `donut-chart`.
+  routes), the `transaction-form` dialog, `month-switcher`, a
+  dependency-free `donut-chart`, and `backup` (the footer's download and
+  restore buttons and the restore dialog).
 - `app.ts`: the shell (header, notices, footer) and focus handling after
   navigation.
 - Styling is hand-written SCSS with design tokens in `src/styles.scss`.
