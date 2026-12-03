@@ -65,9 +65,9 @@ Review Radar gold snapshot (review-radar/public/gold_snapshot.json on GitHub)
 
 Four serverless functions, one per file in `api/`: `agent.mjs` and
 `mission.mjs` (POST calls Gemini behind a per-IP rate limit; GET /api/agent is
-the key-free health check), `tour.mjs` (GET serves the strip and reviewed tours
-with no model call; POST streams a live tour) and `trap.mjs` (GET only, never
-a model call).
+the key-free health check, which also says the commit it runs, see Deploy),
+`tour.mjs` (GET serves the strip and reviewed tours with no model call; POST
+streams a live tour) and `trap.mjs` (GET only, never a model call).
 
 ### Review Radar, and saying how old it is
 
@@ -438,6 +438,21 @@ key and GET requests only (`agent-core/catalog-watch.mjs`):
 - **Review Radar:** a published snapshot 3 or more days old means the
   Databricks workspace is asleep: sign in, run review-radar-daily, then the
   gold-snapshot workflow.
+- **Deploys:** each backend's `GET /api/agent` says which commit it runs (see
+  Deploy), and GitHub's compare API says which files changed on main since.
+  Only files that backend serves count (`agent-core/catalog-deploys.mjs`).
+  For Vercel that is anything under `ai-lab/`: it deploys every push, so a lag
+  is a failed or skipped build (a lag only on commits under 30 minutes old is
+  a build in progress, listed as expected). For Cloud Run it is the image:
+  `server.mjs`, `package.json`, `package-lock.json`, `Dockerfile`,
+  `.dockerignore`, and `agent-core/` and `api/` less the tests and the
+  modules `server.mjs` never loads (Catalog Watch itself and the Ran and Lied
+  capture, `NOT_SERVED` there, which a test checks against the import graph).
+  A Review Radar snapshot, a Hangman fix or, for Cloud Run, the front end is
+  not drift. A backend that reports no commit (built before this check, or
+  from a plain directory upload) or a commit GitHub does not know is drift,
+  and the fix is the redeploy below; one that does not answer (15 seconds,
+  then once more, for a Cloud Run cold start) is a check that could not run.
 
 It exits 0 when clean, 1 with drift, and 2 when a check could not run (an
 outage is never read as drift or as clean); `--json` prints the same report
@@ -455,12 +470,13 @@ appNote yet, writes nothing and exits 2.
 gold snapshot) with `--sync-issue`, keeping one issue labelled `catalog-watch`
 in step: opened on drift, its checklist rewritten only when it changes (no
 comments), closed with one comment once clean, and left alone when a check
-could not run. The checklist names each app, its id and the command or file
-that fixes it, and never quotes listing text. The run is green whenever the
-issue was synced, drift or not. `--sync-issue --dry-run` makes GET calls only
-and prints the writes it would make. GitHub turns off scheduled workflows in
-a public repo after 60 days without a commit, so a quiet stretch needs a
-commit or a re-enable from the Actions tab.
+could not run. The checklist names each app (or deploy), its id (or commit)
+and the command or file that fixes it, and never quotes listing text. The
+run is green whenever the issue was synced, drift or not.
+`--sync-issue --dry-run` makes GET calls only and prints the writes it would
+make. GitHub turns off scheduled workflows in a public repo after 60 days
+without a commit, so a quiet stretch needs a commit or a re-enable from the
+Actions tab.
 
 ## Deploy
 
@@ -470,8 +486,48 @@ becomes a serverless function. A live tour can take two 45-second model calls
 plus the screenshot fetches, and `vercel.json` sets no `maxDuration`, so check
 that the function duration limit allows about 100 seconds. Before a deploy that
 changes a stage's data, `npm run tour:check` and, once Ran and Lied is meant
-to be live, `npm run trap:check` should pass.
+to be live, `npm run trap:check` should pass. Its commit comes from
+`VERCEL_GIT_COMMIT_SHA`, which Vercel sets while "Automatically expose System
+Environment Variables" is on in the project settings (the default).
 
 **Cloud Run:** the `Dockerfile` packages the same `agent-core/` and `api/`
 behind `server.mjs`. It picks up these changes, `/api/trap` included, only
-when the image is rebuilt.
+when the image is rebuilt, and no push rebuilds it. Build it from a clean
+`git archive` export of main, never from a working tree. Once main is pushed,
+paste the block below whole, with `vN` replaced by the next image tag. `$B` is
+the build (committed files only); `$T` is a second export for the tests, so
+nothing they leave behind is uploaded. `$R` is the image path the service runs
+now, minus its tag, read with `gcloud` so the project id stays out of this
+public repo. Every line but the last ends in `&&`,
+so a step that fails, a failing `npm run test:server` above all, stops it
+before anything is built or deployed. The block has no comments, since zsh, the macOS shell,
+runs a pasted `#` line as a command unless `interactivecomments` is set. The
+last line should show main's commit and `"commitSource": "image"`.
+
+```bash
+cd "$(git rev-parse --show-toplevel)" && git fetch origin &&
+B=$(mktemp -d) && T=$(mktemp -d) &&
+git archive origin/main ai-lab | tar -x -C "$B" &&
+git archive origin/main ai-lab | tar -x -C "$T" &&
+(cd "$T/ai-lab" && npm ci && npm run test:server) &&
+R=$(gcloud run services describe ai-lab-agent --region us-central1 --format='value(spec.template.spec.containers[0].image)') && R=${R%:*} &&
+gcloud builds submit "$B/ai-lab" --tag "$R:vN" &&
+gcloud run deploy ai-lab-agent --image "$R:vN" --region us-central1 &&
+curl -s https://ai-lab-agent-ihnb3flw5a-uc.a.run.app/api/agent
+```
+
+**Which commit is live.** `GET /api/agent` answers `{ ok, hasKey, auth,
+commit, commitSource }`, where `commit` is the full commit id or `null` when
+unknown (`agent-core/version.mjs`). On Vercel it is `VERCEL_GIT_COMMIT_SHA`
+(`"vercel"`). The image has no git, so it reads `agent-core/build-info.json`
+(`"image"`), which is committed as
+`{"commit": "$Format:%H$", "committedAt": "$Format:%cI$"}`. The repo-root
+`.gitattributes` marks that file `export-subst`, so `git archive` writes the
+archived commit and its date into the export, while a checkout keeps the
+placeholders, which read as unknown. That is why the Cloud Run build must
+keep using `git archive`: an image built from a plain directory upload
+(`gcloud builds submit ai-lab` in a checkout) reports no commit, and Catalog
+Watch lists it until the next proper redeploy. It would also ship uncommitted
+edits. `gcloud meta list-files-for-upload "$B/ai-lab"` lists what goes up,
+`agent-core/build-info.json` included. Catalog Watch compares both backends'
+commits with main every day (see Catalog Watch).

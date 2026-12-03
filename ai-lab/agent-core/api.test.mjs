@@ -9,6 +9,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import agentHandler, { sanitizeHistory, historyForTurn, visitorError } from '../api/agent.mjs';
 import missionHandler from '../api/mission.mjs';
@@ -19,6 +23,7 @@ import {
   tourKey, selectShots, _setCatalogForTests, _setFetcherForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
 import { getDeveloperProfile, listMyApps, getAppDetails, isIPadOnly, getJSON, useFreshLookups } from './tools.mjs';
+import { deployedCommit, BUILD_INFO_FILE } from './version.mjs';
 
 // Read lazily by client.mjs, so clearing them here is early enough.
 for (const k of ['GEMINI_API_KEY', 'GEMINI_AUTH', 'GEMINI_VERTEX', 'GOOGLE_CLOUD_PROJECT']) {
@@ -178,6 +183,84 @@ test('agent: GET health still answers 200 with no content-type', async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, true);
   assert.equal(res.body.hasKey, false);
+});
+
+// ------------------------------------------------------ which commit it runs
+
+const SHA_A = '0123456789abcdef0123456789abcdef01234567';
+const SHA_B = 'fedcba9876543210fedcba9876543210fedcba98';
+
+/** A build-info.json in a temp dir, as its URL. */
+function buildInfo(t, text) {
+  const dir = mkdtempSync(join(tmpdir(), 'build-info-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'build-info.json');
+  if (text !== undefined) writeFileSync(file, text);
+  return pathToFileURL(file);
+}
+const info = (commit) => JSON.stringify({ commit, committedAt: '2026-12-02T18:00:00-08:00' });
+const PLACEHOLDER = '{"commit": "$Format:%H$", "committedAt": "$Format:%cI$"}\n';
+
+test('deployedCommit: Vercel\'s env var wins over build-info.json', (t) => {
+  const file = buildInfo(t, info(SHA_B));
+  assert.deepEqual(deployedCommit({ env: { VERCEL_GIT_COMMIT_SHA: SHA_A }, file }), { commit: SHA_A, source: 'vercel' });
+  assert.deepEqual(deployedCommit({ env: {}, file }), { commit: SHA_B, source: 'image' });
+  // Upper case is still a commit id; it is reported the way git prints it.
+  assert.deepEqual(deployedCommit({ env: { VERCEL_GIT_COMMIT_SHA: SHA_A.toUpperCase() }, file }), { commit: SHA_A, source: 'vercel' });
+});
+
+test('deployedCommit: the $Format placeholders of a checkout read as unknown', (t) => {
+  assert.deepEqual(deployedCommit({ env: {}, file: buildInfo(t, PLACEHOLDER) }), { commit: null, source: null });
+});
+
+test('deployedCommit: malformed values, a broken file and no file read as unknown', (t) => {
+  const file = buildInfo(t, PLACEHOLDER);
+  for (const bad of ['', ' ', SHA_A.slice(0, 7), SHA_A.slice(1), `${SHA_A}0`, ` ${SHA_A}`, `${SHA_A}\n`, SHA_A.replace('a', 'g'), '$Format:%H$', 'HEAD']) {
+    assert.deepEqual(deployedCommit({ env: { VERCEL_GIT_COMMIT_SHA: bad }, file }), { commit: null, source: null }, JSON.stringify(bad));
+  }
+  for (const text of [info(SHA_A.slice(2)), info(42), info(null), info([SHA_A]), '{"committedAt": "x"}', '[]', 'null', '{ not json', '']) {
+    assert.deepEqual(deployedCommit({ env: {}, file: buildInfo(t, text) }), { commit: null, source: null }, text);
+  }
+  assert.deepEqual(deployedCommit({ env: {}, file: buildInfo(t) }), { commit: null, source: null }, 'no file');
+});
+
+test('agent: GET adds commit and commitSource to { ok, hasKey, auth }, and nothing else', async (t) => {
+  const saved = process.env.VERCEL_GIT_COMMIT_SHA;
+  t.after(() => {
+    if (saved === undefined) delete process.env.VERCEL_GIT_COMMIT_SHA;
+    else process.env.VERCEL_GIT_COMMIT_SHA = saved;
+  });
+  process.env.VERCEL_GIT_COMMIT_SHA = SHA_A;
+  const vercel = await call(agentHandler, { method: 'GET' });
+  assert.equal(vercel.statusCode, 200);
+  assert.deepEqual(vercel.body, { ok: true, hasKey: false, auth: 'aistudio', commit: SHA_A, commitSource: 'vercel' });
+
+  // Without it, the committed build-info.json: unknown in a checkout, the
+  // archived commit in a `git archive` export (how the Cloud Run image is built).
+  delete process.env.VERCEL_GIT_COMMIT_SHA;
+  const own = await call(agentHandler, { method: 'GET' });
+  const { commit, source } = deployedCommit({ env: {} });
+  assert.deepEqual(own.body, { ok: true, hasKey: false, auth: 'aistudio', commit, commitSource: source });
+});
+
+test('build-info.json holds its $Format placeholders in a checkout, the archived commit in an export', () => {
+  const committed = JSON.parse(readFileSync(BUILD_INFO_FILE, 'utf8'));
+  assert.deepEqual(Object.keys(committed), ['commit', 'committedAt']);
+  if (committed.commit === '$Format:%H$') {
+    assert.equal(committed.committedAt, '$Format:%cI$');
+    assert.deepEqual(deployedCommit({ env: {} }), { commit: null, source: null });
+  } else {
+    // A `git archive` export (npm run test:server before a Cloud Run build).
+    assert.match(committed.commit, /^[0-9a-f]{40}$/);
+    assert.match(committed.committedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+    assert.deepEqual(deployedCommit({ env: {} }), { commit: committed.commit, source: 'image' });
+  }
+});
+
+test('the repo-root .gitattributes marks build-info.json export-subst', (t) => {
+  const attributes = new URL('../../.gitattributes', import.meta.url);
+  if (!existsSync(attributes)) return t.skip('no repo-root .gitattributes here (an export of ai-lab/ alone)');
+  assert.match(readFileSync(attributes, 'utf8'), /^ai-lab\/agent-core\/build-info\.json export-subst$/m);
 });
 
 test('mission: GET is still 405', async () => {

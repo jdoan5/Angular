@@ -4,8 +4,9 @@
 //
 //   node server.mjs   → 0.0.0.0:$PORT (default 8080)
 //
-// Endpoints: /api/agent (GET health, POST chat stream), /api/mission (POST),
-// /api/tour (GET strip and ready tours, POST live tour stream),
+// Endpoints: /api/agent (GET health and the commit it runs, POST chat
+// stream), /api/mission (POST), /api/tour (GET strip and ready tours, POST
+// live tour stream),
 // /api/trap (GET only: Ran and Lied from its reviewed snapshot, no model),
 // /healthz (liveness/readiness probe — no auth, no model calls).
 

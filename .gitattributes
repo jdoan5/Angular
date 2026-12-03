@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# `git archive` (how the Cloud Run image is built) writes the archived commit
+# into this file; a checkout keeps its $Format placeholders, which read as
+# "unknown". ai-lab/agent-core/version.mjs reads it for GET /api/agent.
+ai-lab/agent-core/build-info.json export-subst

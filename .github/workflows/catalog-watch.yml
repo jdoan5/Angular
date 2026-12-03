@@ -6,19 +6,24 @@ name: catalog-watch
 # reviewed tours orphaned by updates, title words nobody classified). This
 # compares the live catalog with the hand-written notes, description stamps,
 # tours, Guess My App word lists and the Review Radar snapshot
-# (ai-lab/agent-core/catalog-watch.mjs), and keeps ONE issue labelled
-# catalog-watch in step with what it finds:
+# (ai-lab/agent-core/catalog-watch.mjs), checks that neither Vercel nor the
+# hand-built Cloud Run image is behind main in the files it serves
+# (catalog-deploys.mjs), and keeps ONE issue labelled catalog-watch in step
+# with what it finds:
 #   - drift and no open issue: open one (its one notification to John)
 #   - drift and an open issue: rewrite its list only when the list changed
 #     (an edit notifies nobody; no comments)
 #   - clean: close the open issue with one short comment
-#   - a check that could not run (an iTunes or GitHub outage): touch nothing
-#     and fail the run, since an outage is neither drift nor clean
+#   - a check that could not run (an iTunes or GitHub outage, a backend that
+#     does not answer): touch nothing and fail the run, since an outage is
+#     neither drift nor clean
 # The issue is the signal, so a run that synced is green, drift or not, and
 # no push ever turns red because an app shipped.
 #
 # No secrets: nothing here calls Gemini or Databricks. It only GETs public
-# iTunes, mzstatic and raw.githubusercontent.com URLs, and its only write
+# iTunes, mzstatic and raw.githubusercontent.com URLs, each backend's
+# /api/agent (the commit it runs), and the GitHub API (the issue, and how main
+# differs from those commits, which contents: read covers). Its only write
 # access is this job's GITHUB_TOKEN with issues: write.
 #
 # Scheduled runs stop after 60 days without a commit to the repository

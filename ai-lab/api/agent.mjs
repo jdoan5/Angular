@@ -10,6 +10,7 @@ import { loadSnapshot, sourceOf } from '../agent-core/radar.mjs';
 import { rateLimited, isRateLimit, RATE_LIMIT_MSG } from '../agent-core/ratelimit.mjs';
 import { hasCredentials, authMode, noKeyBody } from '../agent-core/client.mjs';
 import { loadGame, seal, QUESTION_LIMIT } from '../agent-core/game.mjs';
+import { deployedCommit } from '../agent-core/version.mjs';
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_HISTORY_TURNS = 20;
@@ -114,8 +115,10 @@ export function visitorError(err) {
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    // Health/status for the UI banner: is the agent configured?
-    res.status(200).json({ ok: true, hasKey: hasCredentials(), auth: authMode() });
+    // Health/status for the UI banner: is the agent configured? And which
+    // commit this backend runs, for Catalog Watch to compare with main.
+    const { commit, source } = deployedCommit();
+    res.status(200).json({ ok: true, hasKey: hasCredentials(), auth: authMode(), commit, commitSource: source });
     return;
   }
   if (req.method !== 'POST') {

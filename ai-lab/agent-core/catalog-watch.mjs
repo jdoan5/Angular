@@ -7,10 +7,12 @@
 // that fixes it.
 //
 // Key-free and GET-only: the iTunes developer lookup, the Review Radar
-// snapshot on raw.githubusercontent.com, and mzstatic screenshots only for an
-// app whose reviewed tour is not current (carryForward compares image data).
-// It never builds a model client. scripts/catalog-watch.mjs is the CLI, and
-// catalog-issue.mjs keeps one GitHub issue in step with the result.
+// snapshot on raw.githubusercontent.com, mzstatic screenshots only for an
+// app whose reviewed tour is not current (carryForward compares image data),
+// and, for the Deploys check (catalog-deploys.mjs), each backend's GET
+// /api/agent and GitHub's compare API. It never builds a model client.
+// scripts/catalog-watch.mjs is the CLI, and catalog-issue.mjs keeps one
+// GitHub issue in step with the result.
 //
 // A check that cannot run (an iTunes outage, an unreadable file) is an
 // error, never drift and never clean: a red run is honest, an issue closed
@@ -26,6 +28,7 @@ import {
 import { titleNameWords, NAME_WORDS } from './game.mjs';
 import { loadSnapshot, sourceOf } from './radar.mjs';
 import { readJsonFile } from './jsonfile.mjs';
+import { checkDeploys } from './catalog-deploys.mjs';
 
 /** Per app, what its appNote was last checked against: { name, version,
  *  desc, checkedAt }. Written only by --stamp / --stamp-all. */
@@ -47,6 +50,7 @@ export const AREAS = Object.freeze({
   tours: 'Screenshot Tour',
   guess: 'Guess My App title words (agent-core/game.mjs)',
   radar: 'Review Radar snapshot',
+  deploys: 'Deploys (Vercel and Cloud Run)',
 });
 const AREA_ORDER = Object.keys(AREAS);
 
@@ -383,6 +387,7 @@ const DEFAULT_DEPS = {
     if (fetchError) throw new Error('the snapshot refresh failed');
     return sourceOf(snapshot);
   },
+  checkDeploys: () => checkDeploys(),
   now: () => new Date(),
 };
 
@@ -480,6 +485,17 @@ export async function runWatch(deps = {}) {
     fail('radar', `Review Radar snapshot unreadable: ${errorText(err)}`);
   }
 
+  // Is either backend behind main in what it serves? A backend that does
+  // not answer is an error, like an iTunes outage.
+  try {
+    const deploys = await d.checkDeploys();
+    summary.deploys = deploys.summary;
+    findings.push(...deploys.findings);
+    for (const e of deploys.errors) fail('deploys', e);
+  } catch (err) {
+    fail('deploys', `deploy check failed: ${errorText(err)}`);
+  }
+
   findings.sort(byReportOrder);
   const drift = findings.some((f) => f.severity === 'drift');
   return {
@@ -508,6 +524,7 @@ export function formatReport(report, { exitCodes = true } = {}) {
     `${s.notes} appNotes`,
     s.stamps !== undefined ? `${s.stamps} stamps` : null,
     s.radarAsOf ? `Review Radar as of ${s.radarAsOf} (${s.radarAgeDays} days old)` : null,
+    s.deploys ? `deploys: ${Object.entries(s.deploys).map(([k, v]) => `${k} ${v}`).join(', ')}` : null,
   ].filter(Boolean);
   const lines = [`Catalog Watch ${report.date}: ${facts.join(', ')}`];
   const drift = report.findings.filter((f) => f.severity === 'drift');

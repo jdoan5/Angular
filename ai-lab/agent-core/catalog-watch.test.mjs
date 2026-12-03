@@ -7,9 +7,9 @@ import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
@@ -17,6 +17,9 @@ import {
   RADAR_MAX_AGE_DAYS, STAMPS_FILE,
 } from './catalog-watch.mjs';
 import { syncIssue, issueBody, escapeMarkdown, LABEL, ISSUE_TITLE, MAX_ITEMS } from './catalog-issue.mjs';
+import {
+  checkDeploys, servedByCloudRun, servedByVercel, BACKENDS, NOT_SERVED, CLOUD_RUN_REDEPLOY, COMPARE_FILE_CAP,
+} from './catalog-deploys.mjs';
 import { GENERIC_WORDS, NAME_WORDS, titleNameWords, matchGuess } from './game.mjs';
 import {
   listTourApps, tourApp, carryForward, selectShots, tourKey, imageDigest,
@@ -118,6 +121,9 @@ function watch({ apps = BASE, notes = NOTES, stamps, snapshot, starters = [TOEHO
     carryForward,
     readStarters: () => starters,
     loadRadar: async () => radar,
+    // Both backends on main; the Deploys tests at the end swap this for the
+    // real check against fake backends.
+    checkDeploys: async () => ({ findings: [], errors: [], summary: { Vercel: 'c0ffee0', 'Cloud Run': 'c0ffee0', main: 'c0ffee0' } }),
     now: () => new Date(2026, 11, 2, 10),
     ...over,
   });
@@ -143,7 +149,10 @@ test('a catalog the lab is up to date with is clean (exit 0), Streak Rings hidde
   assert.equal(hidden.severity, 'info');
   assert.match(hidden.item, /hidden \(HIDDEN_APPS/);
   assert.equal(r.date, '2026-12-02');
-  assert.deepEqual(r.summary, { apps: 4, notes: 4, stamps: 4, tour: 3, reviewedTours: 3, radarAsOf: '2026-12-01', radarAgeDays: 1 });
+  assert.deepEqual(r.summary, {
+    apps: 4, notes: 4, stamps: 4, tour: 3, reviewedTours: 3, radarAsOf: '2026-12-01', radarAgeDays: 1,
+    deploys: { Vercel: 'c0ffee0', 'Cloud Run': 'c0ffee0', main: 'c0ffee0' },
+  });
 });
 
 test('descStamp: 12 hex over the description with whitespace collapsed', () => {
@@ -879,4 +888,442 @@ test('issue body: never listing text (descriptions, release notes), from a repor
   assert.doesNotMatch(body, /ZZLISTING|ZZNOTES|Every pose shows|fixed a crash|A calm app/);
   assert.doesNotMatch(JSON.stringify(report), /ZZLISTING|ZZNOTES/);
   assert.match(body, /<!-- catalog-watch digest=[0-9a-f]{12} -->/);
+});
+
+// ------------------------------------------------------------------ (g) deploys: fake backends, a fake compare API
+
+const SHA_MAIN = 'c0ffee0000000000000000000000000000000001';
+const SHA_OLD = '58037e4400000000000000000000000000000002';
+const SHA_BRANCH = 'b4a7c40000000000000000000000000000000003';
+const SHA_GONE = 'dead000000000000000000000000000000000004';
+const NOW = new Date('2026-12-02T15:00:00Z');
+const LONG_AGO = '2026-11-20T09:00:00Z';
+const slug = (name) => (name === 'Vercel' ? 'vercel' : 'cloudrun');
+
+/**
+ * Both backends' GET /api/agent and the two GitHub calls the check makes, on
+ * one 127.0.0.1 server. A backend is a list of answers, one per request (the
+ * last one repeats): a commit, null (a build from before the version check,
+ * which answers { ok, hasKey, auth } only), an HTTP status, or 'hang'.
+ * `compares` maps 'base...head' to a compare answer; anything else is 404,
+ * GitHub's answer for a commit it does not know. Records every request.
+ */
+async function fakeDeploys({ vercel = [SHA_MAIN], cloudrun = [SHA_MAIN], main = SHA_MAIN, mainStatus = 200, compares = {} } = {}) {
+  const requests = [];
+  const seen = { vercel: 0, cloudrun: 0 };
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    requests.push({ method: req.method, path: url.pathname, auth: req.headers.authorization ?? null });
+    const send = (status, data) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(data));
+    };
+    const backend = /^\/(vercel|cloudrun)\/api\/agent$/.exec(url.pathname)?.[1];
+    if (backend) {
+      const plan = backend === 'vercel' ? vercel : cloudrun;
+      const answer = plan[Math.min(seen[backend]++, plan.length - 1)];
+      if (answer === 'hang') return undefined;   // the client's timeout ends it
+      if (typeof answer === 'number') return send(answer, { error: 'unavailable' });
+      return send(200, { ok: true, hasKey: true, auth: 'adc', ...(answer === null ? {} : { commit: answer, commitSource: 'image' }) });
+    }
+    if (url.pathname === '/repos/o/r/branches/main') {
+      return mainStatus === 200 ? send(200, { name: 'main', commit: { sha: main } }) : send(mainStatus, { message: 'unavailable' });
+    }
+    const key = /^\/repos\/o\/r\/compare\/([0-9a-f]{40}\.\.\.[0-9a-f]{40})$/.exec(url.pathname)?.[1];
+    if (key && compares[key]) return send(200, compares[key]);
+    return send(404, { message: 'Not Found' });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const close = () => new Promise((resolve) => {
+    server.closeAllConnections();
+    server.close(resolve);
+  });
+  return { requests, url, close, gh: () => requests.filter((r) => r.path.startsWith('/repos/')) };
+}
+
+/** A compare answer: `files` as paths (or file objects), `commits` of them
+ *  committed at `at`, oldest first, as GitHub lists them. */
+function compared(status, files = [], { commits = 1, at = LONG_AGO } = {}) {
+  return {
+    status,
+    total_commits: commits,
+    commits: Array.from({ length: Math.min(commits, 250) }, (_, i) => ({ sha: `${i}`, commit: { committer: { date: at } } })),
+    files: files.map((f) => (typeof f === 'string' ? { filename: f, status: 'modified' } : f)),
+  };
+}
+const since = (base, head = SHA_MAIN) => `${base}...${head}`;
+
+/** checkDeploys over the fake: `run(over)` runs the real check. */
+async function withDeploys(t, setup) {
+  const fake = await fakeDeploys(setup);
+  t.after(fake.close);
+  const opts = {
+    backends: BACKENDS.map((b) => ({ ...b, url: `${fake.url}/${slug(b.name)}/api/agent` })),
+    repo: 'o/r',
+    token: 'fake-token',
+    apiUrl: fake.url,
+    env: {},
+    timeoutMs: 2_000,
+    now: () => NOW,
+  };
+  return { fake, run: (over = {}) => checkDeploys({ ...opts, ...over }) };
+}
+const items = (r) => r.findings.map((f) => `${f.severity}: ${f.item}`);
+
+// What the Cloud Run image serves, from a real compare's paths.
+const SERVED = ['ai-lab/agent-core/tools.mjs', 'ai-lab/api/agent.mjs', 'ai-lab/server.mjs', 'ai-lab/package-lock.json', 'ai-lab/Dockerfile'];
+const ELSEWHERE = ['review-radar/public/gold_snapshot.json', 'Hangman/index.html', 'README.md', '.github/workflows/catalog-watch.yml'];
+const FRONT_END = ['ai-lab/src/app/app.ts', 'ai-lab/public/favicon.ico', 'ai-lab/README.md', 'ai-lab/scripts/tour-snapshot.mjs', 'ai-lab/dev-server.mjs'];
+const CATALOG_WATCH_AND_TESTS = [
+  'ai-lab/agent-core/catalog-watch.test.mjs', 'ai-lab/agent-core/api.test.mjs', 'ai-lab/agent-core/catalog-watch.mjs',
+  'ai-lab/agent-core/catalog-watch.json', 'ai-lab/agent-core/catalog-issue.mjs', 'ai-lab/agent-core/catalog-deploys.mjs',
+  'ai-lab/agent-core/trapcapture.mjs',
+];
+
+test('deploys: what each backend serves (Vercel: all of ai-lab/; Cloud Run: the image, less tests and Catalog Watch)', () => {
+  for (const p of SERVED) assert.ok(servedByCloudRun(p) && servedByVercel(p), p);
+  for (const p of ['ai-lab/agent-core/tours.snapshot.json', 'ai-lab/agent-core/traps.source.json', 'ai-lab/agent-core/build-info.json', 'ai-lab/.dockerignore', 'ai-lab/package.json']) {
+    assert.ok(servedByCloudRun(p), p);
+  }
+  for (const p of [...FRONT_END, ...CATALOG_WATCH_AND_TESTS, 'ai-lab/server.mjs.orig', 'ai-lab/api-notes/agent.mjs']) {
+    assert.ok(!servedByCloudRun(p) && servedByVercel(p), p);
+  }
+  for (const p of [...ELSEWHERE, 'ai-lab', 'xai-lab/server.mjs', undefined]) assert.ok(!servedByCloudRun(p) && !servedByVercel(p), String(p));
+});
+
+/** Every module `entry` loads through relative static imports (and import()
+ *  of a literal), as absolute file paths. */
+function importGraph(entry) {
+  const seen = new Set();
+  const visit = (url) => {
+    const path = fileURLToPath(url);
+    if (seen.has(path)) return;
+    seen.add(path);
+    const code = readFileSync(url, 'utf8');
+    const specs = /^\s*(?:import|export)\s[^'"]*?from\s*['"](\.{1,2}\/[^'"]+)['"]|^\s*import\s*['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/gm;
+    for (const m of code.matchAll(specs)) visit(new URL(m[1] ?? m[2] ?? m[3], url));
+  };
+  visit(entry);
+  return seen;
+}
+
+test('deploys: the Cloud Run rule leaves out exactly the agent-core/ and api/ modules server.mjs never loads', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const repoPath = (p) => `ai-lab/${relative(root, p).split(sep).join('/')}`;
+  const loaded = new Set([...importGraph(new URL('../server.mjs', import.meta.url))].map(repoPath));
+  assert.ok(loaded.has('ai-lab/agent-core/version.mjs') && loaded.has('ai-lab/agent-core/jsonfile.mjs'), [...loaded].join(' '));
+  for (const p of loaded) assert.ok(servedByCloudRun(p), `${p} is loaded by server.mjs, so a change to it needs a redeploy`);
+
+  const own = (dir) => readdirSync(new URL(`../${dir}/`, import.meta.url)).map((f) => `ai-lab/${dir}/${f}`);
+  const modules = [...own('agent-core'), ...own('api')].filter((p) => p.endsWith('.mjs') && !p.endsWith('.test.mjs'));
+  assert.deepEqual(modules.filter((p) => !loaded.has(p)).sort(), Object.keys(NOT_SERVED).filter((p) => p.endsWith('.mjs')).sort(),
+    'a module server.mjs does not load belongs in NOT_SERVED (with why), and one it loads must not be there');
+
+  // Data: a JSON file counts for Cloud Run exactly when a loaded module names it.
+  const sources = [...loaded].map((p) => readFileSync(new URL(`../${p.slice('ai-lab/'.length)}`, import.meta.url), 'utf8')).join('\n');
+  for (const p of own('agent-core').filter((x) => x.endsWith('.json'))) {
+    assert.equal(servedByCloudRun(p), sources.includes(`'./${basename(p)}'`), p);
+  }
+});
+
+test('deploys: a backend built before the version check is drift with its redeploy, and GitHub is not asked', async (t) => {
+  const { fake, run } = await withDeploys(t, { vercel: [null], cloudrun: [null] });
+  const r = await run();
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(items(r), [
+    'drift: Vercel does not report its commit (built before the version check)',
+    'drift: Cloud Run does not report its commit (built before the version check)',
+  ]);
+  assert.match(r.findings[0].fix, /^redeploy main on Vercel; .*VERCEL_GIT_COMMIT_SHA/);
+  assert.equal(r.findings[1].fix, CLOUD_RUN_REDEPLOY);
+  assert.deepEqual(r.summary, { Vercel: 'no commit', 'Cloud Run': 'no commit' });
+  assert.deepEqual(fake.gh(), [], 'no GitHub call while no backend reports a commit');
+});
+
+test('deploys: the Cloud Run fix is the whole redeploy: two clean exports, the server tests, build and deploy', () => {
+  for (const step of [
+    'git archive origin/main ai-lab | tar -x -C "$B"',
+    'git archive origin/main ai-lab | tar -x -C "$T"',
+    '(cd "$T/ai-lab" && npm ci && npm run test:server)',
+    "R=$(gcloud run services describe ai-lab-agent --region us-central1 --format='value(spec.template.spec.containers[0].image)') && R=${R%:*}",
+    'gcloud builds submit "$B/ai-lab" --tag "$R:vN"',
+    'gcloud run deploy ai-lab-agent --image "$R:vN" --region us-central1',
+  ]) assert.ok(CLOUD_RUN_REDEPLOY.includes(step), step);
+  // The issue says commands run from ai-lab/; git archive needs the repo root.
+  assert.match(CLOUD_RUN_REDEPLOY, /`cd "\$\(git rev-parse --show-toplevel\)" && git fetch origin && /);
+  assert.ok(CLOUD_RUN_REDEPLOY.indexOf('only if those tests pass') < CLOUD_RUN_REDEPLOY.indexOf('gcloud builds submit'));
+});
+
+test('deploys: the README\'s Cloud Run block is one && chain, so failing tests stop the build', () => {
+  // Pasted whole: a line that does not chain would build and deploy after
+  // `npm run test:server` failed.
+  const fences = readFileSync(new URL('../README.md', import.meta.url), 'utf8').split('```');
+  const blocks = fences.filter((b, i) => i % 2 === 1 && b.includes('gcloud run deploy'));
+  assert.equal(blocks.length, 1, 'one Cloud Run block in the README');
+  const lines = blocks[0].trim().split('\n');
+  assert.equal(lines.shift(), 'bash');
+  lines.forEach((line, i) => {
+    if (i < lines.length - 1) assert.match(line, / &&$/, line);
+    // zsh runs a pasted # as a command unless interactivecomments is set.
+    assert.ok(!/(^|\s)#/.test(line), `no comment: ${line}`);
+  });
+  const at = (text) => lines.findIndex((l) => l.includes(text));
+  for (const step of [
+    'cd "$(git rev-parse --show-toplevel)" && git fetch origin',
+    'git archive origin/main ai-lab | tar -x -C "$B"',
+    'git archive origin/main ai-lab | tar -x -C "$T"',
+    '(cd "$T/ai-lab" && npm ci && npm run test:server)',
+    "R=$(gcloud run services describe ai-lab-agent --region us-central1 --format='value(spec.template.spec.containers[0].image)') && R=${R%:*}",
+    'gcloud builds submit "$B/ai-lab" --tag "$R:vN"',
+    'gcloud run deploy ai-lab-agent --image "$R:vN" --region us-central1',
+  ]) {
+    assert.ok(at(step) >= 0, `README block: ${step}`);
+    assert.ok(CLOUD_RUN_REDEPLOY.includes(step), `fix text: ${step}`);
+  }
+  assert.ok(at('npm run test:server') < at('gcloud builds submit'));
+  assert.ok(at('gcloud builds submit') < at('gcloud run deploy'));
+});
+
+test('deploys: both on main is clean, with one look at main and no comparison', async (t) => {
+  const { fake, run } = await withDeploys(t, {});
+  const r = await run();
+  assert.deepEqual(r, { findings: [], errors: [], summary: { Vercel: 'c0ffee0', 'Cloud Run': 'c0ffee0', main: 'c0ffee0' } });
+  assert.deepEqual(fake.gh().map((q) => q.path), ['/repos/o/r/branches/main']);
+});
+
+test('deploys: GitHub answering "identical" is clean too', async (t) => {
+  const { run } = await withDeploys(t, { cloudrun: [SHA_OLD], compares: { [since(SHA_OLD)]: compared('identical', [], { commits: 0 }) } });
+  const r = await run();
+  assert.deepEqual(r.findings, []);
+  assert.deepEqual(r.errors, []);
+});
+
+test('deploys: behind main only in files a backend does not serve is no drift (front end and other projects for Cloud Run)', async (t) => {
+  const { run } = await withDeploys(t, {
+    vercel: [SHA_BRANCH],
+    cloudrun: [SHA_OLD],
+    compares: {
+      [since(SHA_OLD)]: compared('ahead', [...ELSEWHERE, ...FRONT_END], { commits: 6 }),
+      [since(SHA_BRANCH)]: compared('ahead', ELSEWHERE, { commits: 2 }),
+    },
+  });
+  const r = await run();
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(items(r), [
+    'info: Vercel runs b4a7c40; main has moved on only in files it does not serve',
+    'info: Cloud Run runs 58037e4; main has moved on only in files it does not serve',
+  ]);
+});
+
+test('deploys: behind main in files it serves is drift, with the count, a few paths and the fix', async (t) => {
+  const { fake, run } = await withDeploys(t, {
+    vercel: [SHA_OLD],
+    cloudrun: [SHA_OLD],
+    compares: { [since(SHA_OLD)]: compared('ahead', [...ELSEWHERE, ...SERVED, ...FRONT_END], { commits: 9 }) },
+  });
+  const r = await run();
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(items(r), [
+    'drift: Vercel runs 58037e4, 10 relevant files changed on main since: `Dockerfile`, `README.md`, `agent-core/tools.mjs` and 7 more',
+    'drift: Cloud Run runs 58037e4, 5 relevant files changed on main since: `Dockerfile`, `agent-core/tools.mjs`, `api/agent.mjs` and 2 more',
+  ]);
+  assert.match(r.findings[0].fix, /^check the Vercel deployment for 58037e4 /);
+  assert.equal(r.findings[1].fix, CLOUD_RUN_REDEPLOY);
+  assert.deepEqual(r.summary, { Vercel: '58037e4', 'Cloud Run': '58037e4', main: 'c0ffee0' });
+  // One comparison serves both backends; the token goes to GitHub, never to a backend.
+  assert.deepEqual(fake.gh().map((q) => q.path), ['/repos/o/r/branches/main', `/repos/o/r/compare/${since(SHA_OLD)}`]);
+  assert.ok(fake.gh().every((q) => q.auth === 'Bearer fake-token'));
+  assert.ok(fake.requests.filter((q) => q.path.endsWith('/api/agent')).every((q) => q.auth === null && q.method === 'GET'));
+});
+
+test('deploys: a change to tests or Catalog Watch alone is no drift for Cloud Run, and is for Vercel', async (t) => {
+  const { run } = await withDeploys(t, {
+    vercel: [SHA_OLD],
+    cloudrun: [SHA_OLD],
+    compares: { [since(SHA_OLD)]: compared('ahead', CATALOG_WATCH_AND_TESTS, { commits: 3 }) },
+  });
+  const r = await run();
+  assert.deepEqual(items(r), [
+    'drift: Vercel runs 58037e4, 7 relevant files changed on main since: `agent-core/api.test.mjs`, `agent-core/catalog-deploys.mjs`, `agent-core/catalog-issue.mjs` and 4 more',
+    'info: Cloud Run runs 58037e4; main has moved on only in files it does not serve',
+  ]);
+});
+
+test('deploys: a renamed file counts by its old path too', async (t) => {
+  const moved = { filename: 'ai-lab/scripts/radar.mjs', previous_filename: 'ai-lab/agent-core/radar.mjs', status: 'renamed' };
+  const { run } = await withDeploys(t, { cloudrun: [SHA_OLD], compares: { [since(SHA_OLD)]: compared('ahead', [moved]) } });
+  assert.deepEqual(items(await run()), ['drift: Cloud Run runs 58037e4, 1 relevant file changed on main since: `agent-core/radar.mjs`']);
+});
+
+test('deploys: a commit GitHub does not know (404) is drift: built from an unpushed or rewritten commit', async (t) => {
+  const { run } = await withDeploys(t, { vercel: [SHA_GONE], cloudrun: [SHA_GONE] });
+  const r = await run();
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(items(r), [
+    'drift: Vercel runs dead000, a commit GitHub does not know (built from an unpushed or rewritten commit)',
+    'drift: Cloud Run runs dead000, a commit GitHub does not know (built from an unpushed or rewritten commit)',
+  ]);
+  assert.match(r.findings[0].fix, /^redeploy main on Vercel/);
+  assert.equal(r.findings[1].fix, CLOUD_RUN_REDEPLOY);
+});
+
+test('deploys: a commit off main (behind or diverged) also counts its own side, since the two split', async (t) => {
+  const { fake, run } = await withDeploys(t, {
+    cloudrun: [SHA_BRANCH],
+    vercel: [SHA_OLD],
+    compares: {
+      // Cloud Run: built from a branch ahead of main, which changed a served file.
+      [since(SHA_BRANCH)]: compared('behind', [], { commits: 0 }),
+      [since(SHA_MAIN, SHA_BRANCH)]: compared('ahead', ['ai-lab/agent-core/tools.mjs', 'ai-lab/README.md']),
+      // Vercel: diverged, but both sides only outside ai-lab/.
+      [since(SHA_OLD)]: compared('diverged', ['Hangman/index.html']),
+      [since(SHA_MAIN, SHA_OLD)]: compared('ahead', ['review-radar/README.md']),
+    },
+  });
+  const r = await run();
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(items(r), [
+    'info: Vercel runs 58037e4, which is not on main, but differs from it only in files it does not serve',
+    'drift: Cloud Run runs b4a7c40, which is not on main; 1 relevant file changed on main or on its branch since the two split: `agent-core/tools.mjs`',
+  ]);
+  assert.equal(r.findings[1].fix, CLOUD_RUN_REDEPLOY);
+  assert.equal(fake.gh().filter((q) => q.path.includes('/compare/')).length, 4);
+});
+
+test('deploys: GitHub lists 300 files at most, so a capped list without a served file is still drift', async (t) => {
+  const many = (n) => Array.from({ length: n }, (_, i) => `review-radar/data/part-${String(i).padStart(3, '0')}.json`);
+  const { run } = await withDeploys(t, {
+    vercel: [SHA_OLD],
+    cloudrun: [SHA_BRANCH],
+    compares: {
+      [since(SHA_OLD)]: compared('ahead', [...many(298), ...SERVED.slice(0, 2)], { commits: 40 }),
+      [since(SHA_BRANCH)]: compared('ahead', many(COMPARE_FILE_CAP), { commits: 300 }),
+    },
+  });
+  const r = await run();
+  assert.deepEqual(items(r), [
+    'drift: Vercel runs 58037e4, 2+ relevant files changed on main since: `agent-core/tools.mjs`, `api/agent.mjs`',
+    "drift: Cloud Run runs b4a7c40, and more files changed on main since than GitHub lists (300), so a relevant change can't be ruled out",
+  ]);
+  assert.equal(r.findings[1].fix, CLOUD_RUN_REDEPLOY);
+});
+
+test('deploys: a comparison too large to list its files is drift too, never clean', async (t) => {
+  const huge = { ...compared('ahead', [], { commits: 900 }), files: undefined };
+  const { run } = await withDeploys(t, { cloudrun: [SHA_OLD], compares: { [since(SHA_OLD)]: huge } });
+  assert.match(items(await run())[0], /^drift: Cloud Run runs 58037e4, and more files changed on main since than GitHub lists/);
+});
+
+test('deploys: Vercel a few minutes behind is a deploy in progress (info); hours behind is drift; Cloud Run gets no grace', async (t) => {
+  const fresh = new Date(NOW.getTime() - 4 * 60_000).toISOString();
+  const { run } = await withDeploys(t, {
+    vercel: [SHA_OLD],
+    cloudrun: [SHA_OLD],
+    compares: { [since(SHA_OLD)]: compared('ahead', SERVED, { commits: 2, at: fresh }) },
+  });
+  const r = await run();
+  assert.deepEqual(items(r), [
+    'info: Vercel runs 58037e4; main changed 5 relevant files since, all in commits from the last 4 min, so its deploy is likely still running',
+    'drift: Cloud Run runs 58037e4, 5 relevant files changed on main since: `Dockerfile`, `agent-core/tools.mjs`, `api/agent.mjs` and 2 more',
+  ]);
+  const later = await run({ now: () => new Date(NOW.getTime() + 2 * 3_600_000) });
+  assert.equal(later.findings[0].severity, 'drift');
+});
+
+test('deploys: a cold start that fails once is retried; a backend that never answers is an error, not drift', async (t) => {
+  const { fake, run } = await withDeploys(t, { vercel: [503, SHA_MAIN], cloudrun: ['hang', 'hang'] });
+  const r = await run({ timeoutMs: 300 });
+  assert.deepEqual(r.findings, []);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /^Cloud Run did not answer GET \/api\/agent: .*(timeout|aborted)/i);
+  assert.deepEqual(r.summary, { Vercel: 'c0ffee0', 'Cloud Run': 'no answer', main: 'c0ffee0' });
+  assert.equal(fake.requests.filter((q) => q.path === '/vercel/api/agent').length, 2, 'Vercel: one retry after a 503');
+  assert.equal(fake.requests.filter((q) => q.path === '/cloudrun/api/agent').length, 2, 'Cloud Run: two tries, then an error');
+});
+
+test('deploys: an answer that is not the lab\'s health check is an error; a malformed commit reads as none', async (t) => {
+  const { run } = await withDeploys(t, { vercel: [404], cloudrun: ['not-a-sha'] });
+  const r = await run();
+  assert.deepEqual(r.errors, ['Vercel did not answer GET /api/agent: HTTP 404']);
+  assert.deepEqual(items(r), ['drift: Cloud Run does not report its commit (built before the version check)']);
+});
+
+test('deploys: a GitHub failure is an error, never drift; no token means anonymous GETs; a bad token is never printed', async (t) => {
+  const down = await withDeploys(t, { cloudrun: [SHA_OLD], mainStatus: 503 });
+  const r = await down.run();
+  assert.deepEqual(r.findings, []);
+  assert.deepEqual(r.errors, [
+    'Vercel runs c0ffee0, but comparing it with main failed: GitHub GET /repos/o/r/branches/main answered HTTP 503',
+    'Cloud Run runs 58037e4, but comparing it with main failed: GitHub GET /repos/o/r/branches/main answered HTTP 503',
+  ]);
+
+  const anon = await withDeploys(t, { cloudrun: [SHA_OLD], compares: { [since(SHA_OLD)]: compared('ahead', ELSEWHERE) } });
+  await anon.run({ token: '' });
+  assert.ok(anon.fake.gh().length && anon.fake.gh().every((q) => q.auth === null));
+
+  const bad = await withDeploys(t, { cloudrun: [SHA_OLD] });
+  const refused = await bad.run({ token: 'ghs_SENTINEL\nX-Evil: 1' });
+  assert.ok(refused.errors.length === 2 && refused.errors.every((e) => /GITHUB_TOKEN is malformed/.test(e) && !e.includes('SENTINEL')), refused.errors.join('\n'));
+  assert.deepEqual(bad.fake.gh(), []);
+  const offsite = await bad.run({ apiUrl: 'http://api.example.com' });
+  assert.match(offsite.errors[0], /refusing GitHub API URL/);
+});
+
+test('deploys: GitHub answering an unknown comparison status is an error', async (t) => {
+  const { run } = await withDeploys(t, { cloudrun: [SHA_OLD], compares: { [since(SHA_OLD)]: { status: 'sideways', files: [] } } });
+  assert.deepEqual((await run()).errors, ['Cloud Run runs 58037e4, but comparing it with main failed: GitHub answered a comparison without a known status']);
+});
+
+test('deploys in the watch: drift under its own heading, last, in the report and the issue, with commits in the summary', async (t) => {
+  const { run } = await withDeploys(t, {
+    vercel: [null],
+    cloudrun: [SHA_OLD],
+    compares: { [since(SHA_OLD)]: compared('ahead', [...SERVED, ...FRONT_END], { commits: 7 }) },
+  });
+  const r = await watch({ radar: { as_of: '2026-11-06', age_days: 26 }, checkDeploys: () => run() });
+  assert.equal(r.status, 'drift');
+  assert.equal(exitCodeFor(r), 1);
+  assert.deepEqual(r.findings.filter((f) => f.area === 'deploys').map((f) => f.item), [
+    'Cloud Run runs 58037e4, 5 relevant files changed on main since: `Dockerfile`, `agent-core/tools.mjs`, `api/agent.mjs` and 2 more',
+    'Vercel does not report its commit (built before the version check)',
+  ]);
+  assert.deepEqual(r.summary.deploys, { Vercel: 'no commit', 'Cloud Run': '58037e4', main: 'c0ffee0' });
+
+  const text = formatReport(r);
+  assert.match(text, /deploys: Vercel no commit, Cloud Run 58037e4, main c0ffee0/);
+  assert.ok(text.indexOf('Review Radar snapshot\n') < text.indexOf('Deploys (Vercel and Cloud Run)\n'), text);
+  assert.ok(text.includes(`  - Cloud Run runs 58037e4, 5 relevant files changed on main since: \`Dockerfile\`, \`agent-core/tools.mjs\`, \`api/agent.mjs\` and 2 more\n    fix: ${CLOUD_RUN_REDEPLOY}`), text);
+
+  const body = issueBody(r, { date: '2026-12-02', runUrl: RUN });
+  const section = body.slice(body.indexOf('### Deploys (Vercel and Cloud Run)'));
+  assert.ok(body.indexOf('### Review Radar snapshot') < body.indexOf('### Deploys (Vercel and Cloud Run)'), body);
+  assert.ok(section.startsWith([
+    '### Deploys (Vercel and Cloud Run)',
+    '',
+    '- [ ] Cloud Run runs 58037e4, 5 relevant files changed on main since: `Dockerfile`, `agent-core/tools.mjs`, `api/agent.mjs` and 2 more',
+    `  Fix: ${CLOUD_RUN_REDEPLOY}`,
+    '- [ ] Vercel does not report its commit (built before the version check)',
+    '  Fix: redeploy main on Vercel; ',
+  ].join('\n')), section);
+  assert.match(body, /missing from John's App Store catalog, or behind on in its deploys/);
+  assert.doesNotMatch(body, /<(?!!-- catalog-watch digest)/, 'no HTML but the digest comment');
+});
+
+test('deploys in the watch: a backend that does not answer is exit 2, and the issue is left alone', async (t) => {
+  const { run } = await withDeploys(t, { cloudrun: [503] });
+  const r = await watch({ checkDeploys: () => run() });
+  assert.equal(r.status, 'error');
+  assert.equal(exitCodeFor(r), 2);
+  assert.deepEqual(r.findings.filter((f) => f.area === 'deploys'), []);
+  assert.deepEqual(r.errors, [{ area: 'deploys', item: 'Cloud Run did not answer GET /api/agent: HTTP 503' }]);
+  assert.match(formatReport(r), /Deploys \(Vercel and Cloud Run\): Cloud Run did not answer GET \/api\/agent: HTTP 503/);
+  await withGitHub(t, { issues: [opened(4)] }, async (gh, sync) => {
+    assert.equal((await sync(r)).action, 'untouched');
+    assert.deepEqual(gh.state.requests, []);
+    assert.equal(gh.state.issues[0].body, 'old');
+  });
+  // A check that throws outright is an error the same way.
+  const broken = await watch({ checkDeploys: async () => { throw new Error('boom'); } });
+  assert.deepEqual(broken.errors, [{ area: 'deploys', item: 'deploy check failed: boom' }]);
 });

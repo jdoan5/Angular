@@ -9,9 +9,9 @@
 // no new dependency, and every call goes through one function, so a dry run
 // can't make a write by accident.
 //
-// The body carries app names (escaped), ids, commands and file paths, never
-// listing text: descriptions and release notes are store copy, and a repo
-// issue is the wrong place to republish or render them.
+// The body carries app names (escaped), ids, commits, commands and file
+// paths, never listing text: descriptions and release notes are store copy,
+// and a repo issue is the wrong place to republish or render them.
 
 import { createHash } from 'node:crypto';
 import { AREAS } from './catalog-watch.mjs';
@@ -83,7 +83,7 @@ export function issueContent(report, { maxItems = MAX_ITEMS, maxChars = MAX_CHAR
   const drift = report.findings.filter((f) => f.severity === 'drift');
   const n = drift.length;
   const lines = [
-    `Catalog Watch found ${n} thing${n === 1 ? '' : 's'} the AI Lab is missing from John's App Store catalog. Each line names the app and the command or file that fixes it.`,
+    `Catalog Watch found ${n} thing${n === 1 ? '' : 's'} the AI Lab is missing from John's App Store catalog, or behind on in its deploys. Each line names the app (or the deploy) and the command or file that fixes it.`,
     '',
     'Commands run from `ai-lab/`, and paths are under it; `npm run catalog:watch` prints the same list locally. A daily run rewrites this list when it changes and closes the issue once nothing is left.',
   ];
