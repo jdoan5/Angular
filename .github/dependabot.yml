@@ -1,0 +1,30 @@
+# Dependabot version updates, once a month, one pull request per ecosystem.
+#
+# npm covers only Personal Budget Planner for now; the other apps in this repo
+# don't have an entry yet. Every update for the app (Angular, the test tools,
+# majors included) lands in one grouped PR, and
+# .github/workflows/personal-budget-planner.yml tests it in four time zones.
+# Dependabot normally skips an update that breaks a peer range, such as
+# TypeScript 7 while Angular 22 wants >=6.0 <6.1.
+#
+# github-actions covers the actions used by every workflow in
+# .github/workflows, also in one grouped PR.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/Personal Budget Planner"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      personal-budget-planner:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

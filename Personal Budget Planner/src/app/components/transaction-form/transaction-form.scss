@@ -1,27 +1,30 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+/* Native <dialog> shown with showModal(). Phones get a sheet that sits at the
+   bottom of the screen; wider screens get a centred card. It scrolls when the
+   screen is too short to fit it. */
+.modal {
+  width: calc(100% - 2rem);
+  max-width: 440px;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto auto 1rem;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.18s ease;
+}
+
+.modal::backdrop {
   background: rgba(18, 23, 41, 0.45);
   backdrop-filter: blur(2px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 1rem;
   animation: fade 0.15s ease;
 }
 
 @media (min-width: 560px) {
-  .overlay {
-    align-items: center;
+  .modal {
+    margin: auto;
   }
-}
-
-.modal {
-  width: 100%;
-  max-width: 440px;
-  box-shadow: var(--shadow-lg);
-  animation: rise 0.18s ease;
 }
 
 .modal-head {
@@ -33,21 +36,6 @@
 }
 .modal-head h2 {
   font-size: 1.15rem;
-}
-
-.icon-btn {
-  border: none;
-  background: transparent;
-  font-size: 1rem;
-  color: var(--text-muted);
-  cursor: pointer;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-}
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--text);
 }
 
 .modal-body {
@@ -86,6 +74,9 @@
 .toggle button.active.income {
   color: var(--income);
 }
+.check {
+  margin-right: 0.3rem;
+}
 
 .amount-input {
   position: relative;
@@ -104,15 +95,29 @@
   font-weight: 600;
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--expense);
+}
+.field-error {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--expense);
+}
+.form-alert {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--expense);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .modal-foot {
   display: flex;
   justify-content: flex-end;
   gap: 0.6rem;
   margin-top: 0.25rem;
-}
-.modal-foot .btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 @keyframes fade {
@@ -124,5 +129,12 @@
   from {
     transform: translateY(12px);
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal::backdrop {
+    animation: none;
   }
 }

@@ -1,0 +1,25 @@
+<div class="switcher" role="group" aria-label="Month">
+  <button
+    #prevButton
+    type="button"
+    class="arrow"
+    aria-label="Previous month"
+    [attr.aria-disabled]="store.canGoPrev() ? null : 'true'"
+    (click)="prev()"
+  >
+    <span aria-hidden="true">‹</span>
+  </button>
+  <span class="label" aria-live="polite" aria-atomic="true">{{ month() | date: 'MMMM yyyy' }}</span>
+  <button
+    type="button"
+    class="arrow"
+    aria-label="Next month"
+    [attr.aria-disabled]="store.canGoNext() ? null : 'true'"
+    (click)="next()"
+  >
+    <span aria-hidden="true">›</span>
+  </button>
+</div>
+@if (!store.isCurrentMonth()) {
+  <button type="button" class="btn btn-ghost today" (click)="thisMonth()">This month</button>
+}

@@ -1,6 +1,7 @@
 @if (segments().length) {
   <div class="donut">
-    <svg viewBox="0 0 42 42" class="donut-svg" role="img" aria-label="Spending by category">
+    <!-- Hidden from assistive tech: the legend next to the chart is its text alternative. -->
+    <svg viewBox="0 0 42 42" class="donut-svg" aria-hidden="true">
       <circle class="donut-track" cx="21" cy="21" r="15.915" />
       @for (seg of segments(); track seg.label) {
         <circle

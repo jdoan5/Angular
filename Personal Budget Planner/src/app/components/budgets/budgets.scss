@@ -44,6 +44,11 @@
   background: var(--expense);
 }
 
+.unbudgeted {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
 .budget-rows {
   padding: 0.5rem 1.4rem;
 }
@@ -114,6 +119,13 @@
   font-size: 0.85rem;
 }
 
+.limit-error {
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--expense);
+}
+
 @media (max-width: 560px) {
   .summary-figures {
     gap: 1.25rem;
@@ -125,5 +137,16 @@
   }
   .limit-input .input {
     width: 140px;
+  }
+}
+
+/* Windows High Contrast and other forced-colour modes drop background colours. */
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+  .bar-fill {
+    forced-color-adjust: none;
+    background: Highlight !important; /* beats the inline category colour */
   }
 }

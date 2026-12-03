@@ -1,0 +1,97 @@
+name: personal-budget-planner
+
+# Personal Budget Planner's unit tests in five time zones, then its production
+# build and an audit of the packages the site ships, on every change to the app.
+#
+# Why five zones: the app keeps every date as a local calendar day (yyyy-mm-dd,
+# month keys like 2026-12), and the date bugs found in December 2026 only showed
+# up in some zones. toISOString() dated evening entries in US zones as tomorrow,
+# and east of UTC it moved the sample paycheck and rent into the previous month.
+# A suite run in one zone can pass while the same code is wrong in another, so
+# it runs in Los Angeles and New York (behind UTC), UTC itself (the zone of
+# Vercel's build machine, which runs the suite before every deploy), Berlin
+# (just ahead) and Tokyo (far ahead). The specs build their times with local constructors, so each
+# assertion should hold in every zone.
+#
+# This workflow does not gate the deploy. Vercel deploys every push to main by
+# itself, so vercel.json runs the same suite first
+# (npm run test:ci && npm run build) and a failing spec keeps the previous
+# deployment live. Here every zone is checked, and a pull request is checked
+# before it merges.
+#
+# The build job fails on the angular.json size budgets, and on any high or
+# critical advisory in the runtime dependencies (npm audit --omit=dev).
+# No secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Personal Budget Planner/**"
+      - ".github/workflows/personal-budget-planner.yml"
+  pull_request:
+    paths:
+      - "Personal Budget Planner/**"
+      - ".github/workflows/personal-budget-planner.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-budget-planner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Finish every zone even when one fails: which zones fail is the clue.
+      fail-fast: false
+      matrix:
+        tz: [America/Los_Angeles, America/New_York, UTC, Europe/Berlin, Asia/Tokyo]
+    env:
+      TZ: ${{ matrix.tz }}
+    defaults:
+      run:
+        working-directory: "Personal Budget Planner"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "Personal Budget Planner/package-lock.json"
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run test:ci
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: "Personal Budget Planner"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "Personal Budget Planner/package-lock.json"
+
+      - name: Install
+        run: npm ci
+
+      - name: Production build (fails on the angular.json budgets)
+        run: npm run build
+
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high

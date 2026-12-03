@@ -1,25 +1,70 @@
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" routerLink="/dashboard">
-      <span class="brand-mark">₿</span>
+    <a class="brand" routerLink="/dashboard" aria-label="Budget Planner">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="32" height="32" focusable="false">
+          <path d="M15 17V8a9 9 0 1 0 9 9z" fill="currentColor" />
+          <path d="M17 15V6a9 9 0 0 1 9 9z" fill="currentColor" fill-opacity=".72" />
+        </svg>
+      </span>
       <span class="brand-name">Budget<strong>Planner</strong></span>
     </a>
 
-    <nav class="nav">
-      <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-      <a routerLink="/transactions" routerLinkActive="active">Transactions</a>
-      <a routerLink="/budgets" routerLinkActive="active">Budgets</a>
+    <nav class="nav" aria-label="Main">
+      <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Dashboard</a>
+      <a routerLink="/transactions" routerLinkActive="active" ariaCurrentWhenActive="page">Transactions</a>
+      <a routerLink="/budgets" routerLinkActive="active" ariaCurrentWhenActive="page">Budgets</a>
     </nav>
 
     <div class="balance">
-      <span class="balance-label">Balance</span>
+      <span class="balance-label">All-time net</span>
       <span class="balance-value" [class.amount-expense]="store.totalBalance() < 0">
-        {{ store.totalBalance() | currency }}
+        {{ store.totalBalance() | currency | minusSign }}
       </span>
     </div>
   </div>
 </header>
 
-<main>
+@if (storageMessage() || showSampleBanner()) {
+  <section class="notices" aria-label="Notices">
+    @if (storageMessage(); as message) {
+      <div class="notice notice-warn" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          aria-label="Dismiss storage notice"
+          (click)="dismissStorageNotice()"
+        >
+          Dismiss
+        </button>
+      </div>
+    }
+    @if (showSampleBanner()) {
+      <div class="notice">
+        <p>
+          <strong>You're looking at sample data.</strong>&ngsp;<span class="muted">Start fresh clears every transaction and keeps the budget limits.</span>
+        </p>
+        <div class="notice-actions">
+          <button type="button" class="btn btn-primary" (click)="startFresh()">Start fresh</button>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            aria-label="Dismiss sample data notice"
+            (click)="dismissSampleBanner()"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<main #main>
   <router-outlet />
 </main>
+
+<footer class="footer">
+  <p>Saved in this browser only. Your data isn't sent to a server or synced to other devices.</p>
+</footer>

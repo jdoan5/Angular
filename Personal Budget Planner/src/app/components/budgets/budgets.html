@@ -1,9 +1,10 @@
 <section class="page">
   <div class="page-head">
     <div>
-      <h1>Budgets</h1>
-      <p>Set a monthly spending limit for each category</p>
+      <h1 tabindex="-1">Budgets</h1>
+      <p>Limits apply to every month</p>
     </div>
+    <app-month-switcher />
   </div>
 
   <!-- Overall summary -->
@@ -14,36 +15,45 @@
         <strong>{{ totalBudget() | currency }}</strong>
       </div>
       <div class="summary-item">
-        <span class="muted">Spent this month</span>
-        <strong class="amount-expense">{{ totalSpent() | currency }}</strong>
+        <span class="muted">Spent in {{ monthLabel() | date: 'MMMM' }}</span>
+        <strong class="amount-expense">{{ budgetedSpent() | currency }}</strong>
       </div>
       <div class="summary-item">
         <span class="muted">Remaining</span>
         <strong [class.amount-income]="remaining() >= 0" [class.amount-expense]="remaining() < 0">
-          {{ remaining() | currency }}
+          {{ remaining() | currency | minusSign }}
         </strong>
       </div>
     </div>
     <div class="bar big">
       <div
         class="bar-fill"
-        [class.over]="totalSpent() > totalBudget() && totalBudget() > 0"
-        [style.width.%]="usedRatio() * 100"
+        [class.over]="overall().over"
+        [style.width.%]="overall().ratio * 100"
       ></div>
     </div>
+    @if (unbudgetedSpent() > 0) {
+      <p class="unbudgeted muted">
+        Unbudgeted: {{ unbudgetedSpent() | currency }}, spent in categories with no limit and not
+        counted above.
+      </p>
+    }
   </div>
 
   <!-- Per-category limits -->
   <div class="card budget-rows">
-    @for (row of rows(); track row.name) {
+    @for (row of rows(); track row.name; let i = $index) {
+      @let refused = refusedLimits().has(row.name);
       <div class="budget-row">
         <div class="budget-row-head">
           <span class="cat-name">
-            <span class="cat-icon" [style.background]="row.color + '22'">{{ row.icon }}</span>
+            <span class="cat-icon" [style.background]="row.color + '22'" aria-hidden="true">{{
+              row.icon
+            }}</span>
             {{ row.name }}
           </span>
           <div class="limit-input">
-            <span class="currency-sign">$</span>
+            <span class="currency-sign" aria-hidden="true">$</span>
             <input
               class="input"
               type="number"
@@ -53,11 +63,18 @@
               [ngModel]="row.limit || null"
               (ngModelChange)="setLimit(row.name, $event)"
               [name]="row.name"
-              aria-label="Monthly limit"
+              [attr.aria-label]="row.name + ' monthly limit'"
+              [attr.aria-invalid]="refused ? 'true' : null"
+              [attr.aria-describedby]="refused ? 'limit-error-' + i : null"
             />
-            <span class="per-month muted">/ mo</span>
+            <span class="per-month muted" aria-hidden="true">/ mo</span>
           </div>
         </div>
+        @if (refused) {
+          <p class="limit-error" role="alert" [id]="'limit-error-' + i">
+            Enter a limit under $1,000,000,000.
+          </p>
+        }
 
         @if (row.limit > 0) {
           <div class="bar">
@@ -71,12 +88,14 @@
           <div class="budget-row-foot">
             <span class="muted">{{ row.spent | currency }} spent</span>
             <span [class.amount-expense]="row.over" [class.muted]="!row.over">
-              {{ row.percent | number: '1.0-0' }}% ·
-              {{ row.over ? (row.spent - row.limit | currency) + ' over' : (row.limit - row.spent | currency) + ' left' }}
+              {{ row.percent | number: '1.0-0' }}% · {{ row.gap | currency }}
+              {{ row.over ? 'over' : 'left' }}
             </span>
           </div>
         } @else {
-          <p class="no-limit muted">No limit set{{ row.spent > 0 ? ' · ' + (row.spent | currency) + ' spent' : '' }}</p>
+          <p class="no-limit muted">
+            No limit set{{ row.spent > 0 ? ' · ' + (row.spent | currency) + ' spent' : '' }}
+          </p>
         }
       </div>
     }

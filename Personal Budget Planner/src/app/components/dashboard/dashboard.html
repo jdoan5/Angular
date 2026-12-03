@@ -1,8 +1,9 @@
+@let month = monthLabel();
 <section class="page">
   <div class="page-head">
-    <div>
-      <h1>Dashboard</h1>
-      <p>{{ monthLabel() | date: 'MMMM yyyy' }} overview</p>
+    <div class="title">
+      <h1 tabindex="-1">Dashboard</h1>
+      <app-month-switcher />
     </div>
     <a class="btn btn-primary" routerLink="/transactions" [queryParams]="{ add: 1 }">
       <span aria-hidden="true">＋</span> Add transaction
@@ -12,31 +13,40 @@
   <!-- Summary cards -->
   <div class="stat-grid">
     <div class="card stat">
-      <span class="stat-label">Total balance</span>
+      <span class="stat-label">All-time net</span>
       <span class="stat-value" [class.amount-expense]="store.totalBalance() < 0">
-        {{ store.totalBalance() | currency }}
+        {{ store.totalBalance() | currency | minusSign }}
       </span>
-      <span class="stat-foot muted">All-time net</span>
+      <span class="stat-foot muted">All months</span>
     </div>
     <div class="card stat">
       <span class="stat-label">Income</span>
       <span class="stat-value amount-income">{{ store.monthIncome() | currency }}</span>
-      <span class="stat-foot muted">This month</span>
+      <span class="stat-foot muted">{{ month | date: 'MMMM' }}</span>
     </div>
     <div class="card stat">
       <span class="stat-label">Expenses</span>
       <span class="stat-value amount-expense">{{ store.monthExpense() | currency }}</span>
-      <span class="stat-foot muted">This month</span>
+      <span class="stat-foot muted">{{ month | date: 'MMMM' }}</span>
     </div>
     <div class="card stat">
-      <span class="stat-label">Net saved</span>
-      <span class="stat-value" [class.amount-income]="store.monthNet() >= 0" [class.amount-expense]="store.monthNet() < 0">
-        {{ store.monthNet() | currency }}
+      <span class="stat-label">Net</span>
+      <span
+        class="stat-value"
+        [class.amount-income]="store.monthNet() >= 0"
+        [class.amount-expense]="store.monthNet() < 0"
+      >
+        {{ store.monthNet() | currency | minusSign }}
       </span>
       <span class="stat-foot">
-        <span class="badge" [class.good]="savingsRate() >= 0">
-          {{ savingsRate() | number: '1.0-0' }}% savings rate
-        </span>
+        @let rate = savingsRate();
+        @if (rate === null) {
+          <span class="badge savings">No income yet</span>
+        } @else {
+          <span class="badge savings" [class.good]="rate > 0" [class.bad]="rate < 0">
+            {{ rate | number: '1.0-0' | minusSign }}% savings rate
+          </span>
+        }
       </span>
     </div>
   </div>
@@ -46,7 +56,7 @@
     <div class="card panel">
       <div class="panel-head">
         <h2>Spending by category</h2>
-        <span class="muted">{{ monthLabel() | date: 'MMM yyyy' }}</span>
+        <span class="muted">{{ month | date: 'MMMM yyyy' }}</span>
       </div>
 
       @if (legend().length) {
@@ -56,15 +66,20 @@
             @for (item of legend(); track item.category) {
               <li>
                 <span class="dot" [style.background]="item.color"></span>
-                <span class="legend-name">{{ categoryIcon(item.category) }} {{ item.category }}</span>
+                <span class="legend-name">
+                  <span aria-hidden="true">{{ categoryIcon(item.category, 'expense') }}</span>
+                  {{ item.category }}
+                </span>
                 <span class="legend-pct muted">{{ item.percent | number: '1.0-0' }}%</span>
                 <span class="legend-amt">{{ item.amount | currency }}</span>
               </li>
             }
           </ul>
         </div>
-      } @else {
+      } @else if (store.isCurrentMonth()) {
         <p class="empty">No spending recorded this month yet.</p>
+      } @else {
+        <p class="empty">No spending recorded in {{ month | date: 'MMMM yyyy' }}.</p>
       }
     </div>
 
@@ -80,7 +95,10 @@
           @for (b of topBudgets(); track b.category) {
             <li>
               <div class="budget-row-top">
-                <span class="budget-name">{{ categoryIcon(b.category) }} {{ b.category }}</span>
+                <span class="budget-name">
+                  <span aria-hidden="true">{{ categoryIcon(b.category, 'expense') }}</span>
+                  {{ b.category }}
+                </span>
                 <span class="budget-figures" [class.over]="b.over">
                   {{ b.spent | currency }} <span class="muted">/ {{ b.limit | currency }}</span>
                 </span>
@@ -93,6 +111,9 @@
                   [style.background]="b.over ? null : b.color"
                 ></div>
               </div>
+              @if (b.over) {
+                <span class="over-note">Over by {{ b.overBy | currency }}</span>
+              }
             </li>
           }
         </ul>
@@ -105,7 +126,13 @@
   <!-- Recent transactions -->
   <div class="card panel">
     <div class="panel-head">
-      <h2>Recent activity</h2>
+      <h2>
+        @if (store.isCurrentMonth()) {
+          Recent activity
+        } @else {
+          Activity in {{ month | date: 'MMMM yyyy' }}
+        }
+      </h2>
       <a class="link" routerLink="/transactions">View all</a>
     </div>
 
@@ -113,19 +140,27 @@
       <ul class="tx-list">
         @for (t of recent(); track t.id) {
           <li class="tx-row">
-            <span class="tx-icon" [class.income]="t.type === 'income'">{{ categoryIcon(t.category) }}</span>
+            <span class="tx-icon" [class.income]="t.type === 'income'" aria-hidden="true">
+              {{ categoryIcon(t.category, t.type) }}
+            </span>
             <div class="tx-main">
               <span class="tx-desc">{{ t.description || t.category }}</span>
               <span class="tx-meta muted">{{ t.category }} · {{ t.date | date: 'MMM d' }}</span>
             </div>
-            <span class="tx-amt" [class.amount-income]="t.type === 'income'" [class.amount-expense]="t.type === 'expense'">
+            <span
+              class="tx-amt"
+              [class.amount-income]="t.type === 'income'"
+              [class.amount-expense]="t.type === 'expense'"
+            >
               {{ t.type === 'income' ? '+' : '−' }}{{ t.amount | currency }}
             </span>
           </li>
         }
       </ul>
-    } @else {
+    } @else if (store.isCurrentMonth()) {
       <p class="empty">No transactions yet.</p>
+    } @else {
+      <p class="empty">No transactions in {{ month | date: 'MMMM yyyy' }}.</p>
     }
   </div>
 </section>

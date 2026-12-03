@@ -1,96 +1,133 @@
-<div class="overlay" (click)="close()">
-  <div class="modal card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-    <header class="modal-head">
-      <h2>{{ isEdit() ? 'Edit transaction' : 'Add transaction' }}</h2>
-      <button type="button" class="icon-btn" (click)="close()" aria-label="Close">✕</button>
-    </header>
+<dialog
+  #dialog
+  class="modal card"
+  aria-labelledby="txf-title"
+  (cancel)="onCancel($event)"
+  (close)="close()"
+  (mousedown)="onMouseDown($event)"
+  (click)="onClick($event)"
+>
+  <header class="modal-head">
+    <h2 id="txf-title">{{ isEdit() ? 'Edit transaction' : 'Add transaction' }}</h2>
+    <button type="button" class="icon-btn" (click)="close()" aria-label="Close">✕</button>
+  </header>
 
-    <form class="modal-body" (ngSubmit)="submit()">
-      <div class="toggle" role="tablist">
-        <button
-          type="button"
-          [class.active]="form().type === 'expense'"
-          [class.expense]="form().type === 'expense'"
-          (click)="setType('expense')"
-        >
-          Expense
-        </button>
-        <button
-          type="button"
-          [class.active]="form().type === 'income'"
-          [class.income]="form().type === 'income'"
-          (click)="setType('income')"
-        >
-          Income
-        </button>
-      </div>
+  <form class="modal-body" (ngSubmit)="submit()">
+    <div class="toggle" role="group" aria-label="Transaction type">
+      <button
+        type="button"
+        [class.active]="form().type === 'expense'"
+        [class.expense]="form().type === 'expense'"
+        [attr.aria-pressed]="form().type === 'expense'"
+        (click)="setType('expense')"
+      >
+        @if (form().type === 'expense') {
+          <span class="check" aria-hidden="true">✓</span>
+        }
+        Expense
+      </button>
+      <button
+        type="button"
+        [class.active]="form().type === 'income'"
+        [class.income]="form().type === 'income'"
+        [attr.aria-pressed]="form().type === 'income'"
+        (click)="setType('income')"
+      >
+        @if (form().type === 'income') {
+          <span class="check" aria-hidden="true">✓</span>
+        }
+        Income
+      </button>
+    </div>
 
-      <div class="field">
-        <label for="amount">Amount</label>
-        <div class="amount-input">
-          <span class="currency-sign">$</span>
-          <input
-            id="amount"
-            class="input"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="0.00"
-            [ngModel]="form().amount"
-            (ngModelChange)="patch('amount', $event)"
-            name="amount"
-            autocomplete="off"
-          />
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="category">Category</label>
-        <select
-          id="category"
-          class="select"
-          [ngModel]="form().category"
-          (ngModelChange)="patch('category', $event)"
-          name="category"
-        >
-          @for (cat of categoryOptions(); track cat.name) {
-            <option [value]="cat.name">{{ cat.icon }} {{ cat.name }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="description">Description</label>
+    <div class="field">
+      <label for="amount">Amount</label>
+      <div class="amount-input">
+        <span class="currency-sign" aria-hidden="true">$</span>
         <input
-          id="description"
+          #amountInput
+          id="amount"
           class="input"
-          type="text"
-          placeholder="e.g. Groceries"
-          [ngModel]="form().description"
-          (ngModelChange)="patch('description', $event)"
-          name="description"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          required
+          autofocus
+          [attr.aria-invalid]="showErrors() && errors().amount ? 'true' : null"
+          [attr.aria-describedby]="showErrors() && errors().amount ? 'amount-error' : null"
+          [ngModel]="form().amount"
+          (ngModelChange)="patch('amount', $event)"
+          name="amount"
           autocomplete="off"
         />
       </div>
+      @if (showErrors() && errors().amount; as message) {
+        <p id="amount-error" class="field-error" role="alert">{{ message }}</p>
+      }
+    </div>
 
-      <div class="field">
-        <label for="date">Date</label>
-        <input
-          id="date"
-          class="input"
-          type="date"
-          [ngModel]="form().date"
-          (ngModelChange)="patch('date', $event)"
-          name="date"
-        />
-      </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select
+        id="category"
+        class="select"
+        [ngModel]="form().category"
+        (ngModelChange)="patch('category', $event)"
+        name="category"
+      >
+        @if (unknownCategory(); as name) {
+          <option [value]="name">{{ name }}</option>
+        }
+        @for (cat of categoryOptions(); track cat.name) {
+          <option [value]="cat.name">{{ cat.name }} {{ cat.icon }}</option>
+        }
+      </select>
+    </div>
 
-      <footer class="modal-foot">
-        <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
-        <button type="submit" class="btn btn-primary" [disabled]="!valid()">
-          {{ isEdit() ? 'Save changes' : 'Add transaction' }}
-        </button>
-      </footer>
-    </form>
-  </div>
-</div>
+    <div class="field">
+      <label for="description">Description</label>
+      <input
+        id="description"
+        class="input"
+        type="text"
+        placeholder="e.g. Groceries"
+        [ngModel]="form().description"
+        (ngModelChange)="patch('description', $event)"
+        name="description"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="field">
+      <label for="date">Date</label>
+      <input
+        id="date"
+        class="input"
+        type="date"
+        required
+        [attr.aria-invalid]="showErrors() && errors().date ? 'true' : null"
+        [attr.aria-describedby]="showErrors() && errors().date ? 'date-error' : null"
+        [ngModel]="form().date"
+        (ngModelChange)="patch('date', $event)"
+        name="date"
+      />
+      @if (showErrors() && errors().date; as message) {
+        <p id="date-error" class="field-error" role="alert">{{ message }}</p>
+      }
+    </div>
+
+    @if (deletedElsewhere()) {
+      <p class="form-alert" role="alert">
+        This transaction was deleted in another tab. Choose Save as new to keep it, or Cancel.
+      </p>
+    }
+
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">
+        {{ deletedElsewhere() ? 'Save as new' : isEdit() ? 'Save changes' : 'Add transaction' }}
+      </button>
+    </footer>
+  </form>
+</dialog>

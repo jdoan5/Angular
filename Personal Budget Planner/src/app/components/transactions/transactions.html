@@ -1,63 +1,108 @@
 <section class="page">
   <div class="page-head">
     <div>
-      <h1>Transactions</h1>
-      <p>{{ filtered().length }} shown · net {{ filteredTotal() | currency }}</p>
+      <h1 tabindex="-1">Transactions</h1>
+      <p>{{ filtered().length }} shown · net, all time: {{ net().sign }}{{ net().amount | currency }}</p>
     </div>
-    <button class="btn btn-primary" (click)="openAdd()">
+    <button #addButton type="button" class="btn btn-primary" (click)="openAdd($event)">
       <span aria-hidden="true">＋</span> Add transaction
     </button>
   </div>
 
+  <p class="visually-hidden" role="status">{{ countMessage() }}</p>
+
   <div class="toolbar card">
-    <div class="filters">
-      <button class="pill" [class.active]="filter() === 'all'" (click)="setFilter('all')">All</button>
-      <button class="pill" [class.active]="filter() === 'income'" (click)="setFilter('income')">Income</button>
-      <button class="pill" [class.active]="filter() === 'expense'" (click)="setFilter('expense')">Expenses</button>
+    <div class="filters" role="group" aria-label="Filter by type">
+      @for (f of filters; track f.value) {
+        <button
+          type="button"
+          class="pill"
+          [class.active]="filter() === f.value"
+          [attr.aria-pressed]="filter() === f.value"
+          (click)="setFilter(f.value)"
+        >
+          @if (filter() === f.value) {
+            <span class="check" aria-hidden="true">✓</span>
+          }
+          {{ f.label }}
+        </button>
+      }
     </div>
     <input
+      #searchInput
       class="input search"
       type="search"
+      aria-label="Search transactions"
       placeholder="Search description or category…"
       [ngModel]="search()"
       (ngModelChange)="search.set($event)"
     />
   </div>
 
-  @if (filtered().length) {
-    <div class="card tx-table">
-      @for (t of filtered(); track t.id) {
-        <div class="tx-row">
-          <span class="tx-icon" [class.income]="t.type === 'income'">{{ categoryIcon(t.category) }}</span>
+  @if (rows().length) {
+    <ul class="card tx-table" role="list">
+      @for (row of rows(); track row.tx.id; let i = $index) {
+        <li class="tx-row">
+          <span class="tx-icon" [class.income]="row.tx.type === 'income'" aria-hidden="true">{{ row.icon }}</span>
           <div class="tx-main">
-            <span class="tx-desc">{{ t.description || t.category }}</span>
-            <span class="tx-meta muted">{{ t.category }}</span>
+            <span class="tx-desc">{{ row.tx.description || row.tx.category }}</span>
+            <span class="tx-meta muted">{{ row.tx.category }}</span>
           </div>
-          <span class="tx-date muted">{{ t.date | date: 'MMM d, yyyy' }}</span>
+          <span class="tx-date muted">{{ row.tx.date | date: 'MMM d, yyyy' }}</span>
           <span
             class="tx-amt"
-            [class.amount-income]="t.type === 'income'"
-            [class.amount-expense]="t.type === 'expense'"
+            [class.amount-income]="row.tx.type === 'income'"
+            [class.amount-expense]="row.tx.type === 'expense'"
           >
-            {{ t.type === 'income' ? '+' : '−' }}{{ t.amount | currency }}
+            {{ row.tx.type === 'income' ? '+' : '−' }}{{ row.tx.amount | currency }}
           </span>
           <div class="tx-actions">
-            <button class="icon-btn" (click)="openEdit(t)" aria-label="Edit" title="Edit">✎</button>
-            <button class="icon-btn danger" (click)="remove(t)" aria-label="Delete" title="Delete">🗑</button>
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="openEdit(row.tx, $event)"
+              [attr.aria-label]="'Edit ' + row.name"
+              [title]="'Edit ' + row.name"
+            >
+              ✎
+            </button>
+            <button
+              #deleteButton
+              type="button"
+              class="icon-btn danger"
+              (click)="remove(row.tx, i)"
+              [attr.aria-label]="'Delete ' + row.name"
+              [title]="'Delete ' + row.name"
+            >
+              🗑
+            </button>
           </div>
-        </div>
+        </li>
       }
+    </ul>
+  } @else if (store.transactions().length) {
+    <div class="card empty-state">
+      <h2>No transactions match</h2>
+      <p class="muted">{{ noMatchMessage() }}</p>
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear filters</button>
     </div>
   } @else {
     <div class="card empty-state">
-      <div class="empty-emoji">🧾</div>
-      <h3>No transactions found</h3>
+      <div class="empty-emoji" aria-hidden="true">🧾</div>
+      <h2>No transactions yet</h2>
       <p class="muted">Add your first transaction to start tracking your budget.</p>
-      <button class="btn btn-primary" (click)="openAdd()">＋ Add transaction</button>
+      <button type="button" class="btn btn-primary" (click)="openAdd($event)">
+        <span aria-hidden="true">＋</span> Add transaction
+      </button>
     </div>
   }
 </section>
 
 @if (formOpen()) {
-  <app-transaction-form [editing]="editing()" (save)="onSave($event)" (cancel)="closeForm()" />
+  <app-transaction-form
+    [editing]="editing()"
+    [deletedElsewhere]="editingDeleted()"
+    (save)="onSave($event)"
+    (closed)="closeForm()"
+  />
 }

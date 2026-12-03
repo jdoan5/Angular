@@ -34,12 +34,17 @@
   color: var(--text);
   box-shadow: var(--shadow-sm);
 }
+.check {
+  margin-right: 0.3rem;
+}
 .search {
   flex: 1;
   min-width: 200px;
 }
 
 .tx-table {
+  list-style: none;
+  margin: 0;
   padding: 0.4rem 1.1rem;
 }
 
@@ -92,20 +97,7 @@
   display: flex;
   gap: 0.2rem;
 }
-.icon-btn {
-  border: none;
-  background: transparent;
-  font-size: 0.95rem;
-  color: var(--text-muted);
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-}
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
+/* .icon-btn itself is a global style (styles.scss). */
 .icon-btn.danger:hover {
   background: var(--expense-soft);
   color: var(--expense);
@@ -119,7 +111,8 @@
   font-size: 2.4rem;
   margin-bottom: 0.5rem;
 }
-.empty-state h3 {
+.empty-state h2 {
+  font-size: 1.17em;
   margin-bottom: 0.35rem;
 }
 .empty-state p {

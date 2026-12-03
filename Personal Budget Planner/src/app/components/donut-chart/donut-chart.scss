@@ -50,3 +50,10 @@
   font-size: 1.25rem;
   font-weight: 700;
 }
+
+/* Keep the slice colours in forced-colour modes so they still match the legend swatches. */
+@media (forced-colors: active) {
+  .donut-svg {
+    forced-color-adjust: none;
+  }
+}

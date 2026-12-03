@@ -35,7 +35,9 @@
   border-radius: 9px;
   background: linear-gradient(135deg, var(--primary), #8a5bf0);
   color: #fff;
-  font-weight: 700;
+}
+.brand-mark svg {
+  display: block;
 }
 .brand-name strong {
   font-weight: 750;
@@ -47,6 +49,7 @@
   margin-left: auto;
 }
 .nav a {
+  position: relative;
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   color: var(--text-muted);
@@ -61,6 +64,16 @@
 .nav a.active {
   background: var(--primary-soft);
   color: var(--primary-600);
+}
+/* A bar under the current page's name, so the cue isn't colour alone. */
+.nav a.active::after {
+  content: '';
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 0.2rem;
+  border-top: 2px solid currentColor;
+  border-radius: 2px;
 }
 
 .balance {
@@ -81,6 +94,55 @@
   font-size: 1.02rem;
 }
 
+/* --- Notices and footer --------------------------------------------------- */
+
+.notices {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.75rem 0.7rem 1rem;
+  border: 1px solid #d6d8fb;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  font-size: 0.92rem;
+}
+.notice p {
+  margin: 0;
+}
+.notice-warn {
+  border-color: #f3d39a;
+  background: #fff7e6;
+}
+.notice-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.notice .btn {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.88rem;
+}
+
+.footer {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 1.5rem 2rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.footer p {
+  margin: 0;
+}
+
 @media (max-width: 640px) {
   .topbar-inner {
     gap: 0.75rem;
@@ -96,7 +158,17 @@
     padding: 0.4rem 0.6rem;
     font-size: 0.85rem;
   }
+  .nav a.active::after {
+    left: 0.6rem;
+    right: 0.6rem;
+  }
   .balance {
     display: none;
+  }
+  .notices {
+    padding: 0.75rem 1rem 0;
+  }
+  .footer {
+    padding: 0 1rem 1.5rem;
   }
 }

@@ -17,6 +17,8 @@ interface Segment extends DonutDatum {
  * Dependency-free donut chart. The circle radius is chosen so its
  * circumference is exactly 100, letting each segment's percentage map
  * directly onto `stroke-dasharray`.
+ *
+ * The SVG is aria-hidden: the host page shows the same data as a text legend.
  */
 @Component({
   selector: 'app-donut-chart',
