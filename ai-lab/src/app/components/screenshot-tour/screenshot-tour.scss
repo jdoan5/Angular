@@ -326,8 +326,11 @@ blockquote {
 }
 
 @media (min-width: 600px) {
+  // !important beats an iPad frame's inline flex (IPAD_FRAME), so its four
+  // frames share the row as a phone's do. 1, not 1 1 0: the same here, and
+  // 4 bytes the budget needs.
   .frame {
-    flex: 1 1 0;
+    flex: 1 !important;
     min-width: 0;
     max-width: 240px;
   }

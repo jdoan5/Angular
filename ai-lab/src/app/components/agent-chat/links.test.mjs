@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { linkSegments } from './links.ts';
+import { linkHref, linkSegments } from './links.ts';
 
 const hrefs = (text) => linkSegments(text).filter((s) => s.href).map((s) => s.href);
 
@@ -20,6 +20,15 @@ test('John\'s App Store, portfolio and GitHub pages become links, sentence punct
   ]);
   // Every character survives, in order: links only re-wrap runs of the text.
   assert.equal(linkSegments(text).map((s) => s.text).join(''), text);
+});
+
+test('the portfolio at johnvdoan.com links, and the old jdoan5.github.io address still does', () => {
+  assert.deepEqual(hrefs('See https://johnvdoan.com/ or https://www.johnvdoan.com/apps, once https://jdoan5.github.io/.'), [
+    'https://johnvdoan.com/',
+    'https://www.johnvdoan.com/apps',
+    'https://jdoan5.github.io/',
+  ]);
+  assert.deepEqual(hrefs('https://JohnVDoan.com'), ['https://johnvdoan.com/']);
 });
 
 test('only App Store app and developer pages link, not the rest of apps.apple.com', () => {
@@ -47,6 +56,13 @@ test('look-alike hosts, credentials, ports, other GitHub users and non-https sta
     'https://github.com/jdoan5evil/x',
     'https://github.com/jdoan5/../evil',
     'https://jdoan5.github.io.evil.com/',
+    'https://johnvdoan.com.evil.com/',
+    'https://evil-johnvdoan.com/',
+    'https://notjohnvdoan.com/',
+    'https://mail.johnvdoan.com/',
+    'https://johnvdoan.com@evil.com/',
+    'https://johnvdoan.com:8443/',
+    'http://johnvdoan.com/',
     'http://apps.apple.com/us/app/x/id1',
     'javascript:alert(1)',
   ].join(' ');
@@ -59,4 +75,21 @@ test('markup in an answer is only ever text', () => {
   const segs = linkSegments(text);
   assert.deepEqual(hrefs(text), ['https://apps.apple.com/us/app/x/id1']);
   assert.equal(segs.map((s) => s.text).join(''), text);
+});
+
+test('linkHref passes a tool-supplied URL only when it is a string on the allowlist', () => {
+  assert.equal(linkHref('https://apps.apple.com/us/app/cosmic-cadets/id6782706983'), 'https://apps.apple.com/us/app/cosmic-cadets/id6782706983');
+  assert.equal(linkHref('https://johnvdoan.com'), 'https://johnvdoan.com/');
+  for (const raw of [
+    null,
+    undefined,
+    6782706983,
+    { href: 'https://apps.apple.com/us/app/x/id1' },
+    '',
+    'not a url',
+    'javascript:alert(1)',
+    'https://apps.apple.com/us/story/id1',
+    'https://evil.com/us/app/x/id1',
+    'http://apps.apple.com/us/app/x/id1',
+  ]) assert.equal(linkHref(raw), null, String(raw));
 });

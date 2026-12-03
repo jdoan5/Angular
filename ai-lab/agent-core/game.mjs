@@ -446,7 +446,10 @@ export async function checkGuess({ name } = {}, context = {}) {
   context.guesses = (context.guesses ?? 0) + 1;
   if (named[0] === state.appId) {
     state.over = true;
-    return { correct: true, appName: state.name, appUrl: state.url, questionsUsed: state.asked };
+    // appId only here and in giveUp, once the round is over: the Sources
+    // drawer's app card (agent.mjs sourcesOf) is built from it. A wrong
+    // guess's result must never carry it.
+    return { correct: true, appId: state.appId, appName: state.name, appUrl: state.url, questionsUsed: state.asked };
   }
   return { correct: false, guessed: name.trim(), ...tally };
 }
@@ -456,7 +459,7 @@ export function giveUp(_args, context = {}) {
   const state = context.state;
   if (!state) return { error: 'No game in progress.' };
   state.over = true;
-  return { revealed: true, appName: state.name, appUrl: state.url, questionsUsed: state.asked };
+  return { revealed: true, appId: state.appId, appName: state.name, appUrl: state.url, questionsUsed: state.asked };
 }
 
 /** Registry entries merged into the shared tool registry by tools.mjs. */

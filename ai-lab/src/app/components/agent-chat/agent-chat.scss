@@ -64,6 +64,22 @@
     margin-bottom: 6px;
   }
 
+  .data-date {
+    display: inline-block;
+    margin: 0;
+    padding: 3px 10px;
+    border: 1px solid var(--stroke);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--ink);
+
+    &.stale {
+      color: var(--warm);
+      border-color: color-mix(in srgb, var(--warm) 50%, transparent);
+      background: color-mix(in srgb, var(--warm) 10%, transparent);
+    }
+  }
+
   .starters {
     margin-top: 18px;
     display: flex;

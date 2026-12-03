@@ -35,6 +35,7 @@
           [heading]="stage.title"
           [description]="stage.description"
           [starters]="stage.starters"
+          [radarDate]="!!stage.radarDate"
         />
       } @else if (stage.live && stage.kind === 'mission') {
         <app-mission-maker />
@@ -71,7 +72,7 @@
   <footer>
     <span class="note">The API key stays server-side; the browser only ever sees answers.</span>
     <nav class="links" aria-label="John Doan's links">
-      <a href="https://jdoan5.github.io/" target="_blank" rel="noopener">Portfolio <span aria-hidden="true">↗</span></a>
+      <a href="https://johnvdoan.com/" target="_blank" rel="noopener">Portfolio <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/jdoan5/Angular/tree/main/ai-lab" target="_blank" rel="noopener">Source <span aria-hidden="true">↗</span></a>
       <a href="https://apps.apple.com/us/developer/john-doan/id6771974020" target="_blank" rel="noopener">App Store <span aria-hidden="true">↗</span></a>
     </nav>

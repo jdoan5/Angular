@@ -86,7 +86,7 @@ function pick(apps, only) {
   const targets = apps.filter((a) => only.includes(a.appId));
   const unknown = only.filter((id) => !targets.some((a) => a.appId === id));
   if (unknown.length) {
-    console.error(`not in the tour (hidden, not John's, or too few iPhone screenshots): ${unknown.join(', ')}`);
+    console.error(`not in the tour (hidden, not John's, or too few screenshots): ${unknown.join(', ')}`);
     return null;
   }
   return targets;
@@ -218,7 +218,9 @@ async function generate(only, regenerate) {
 
   for (const [i, a] of targets.entries()) {
     const app = await tourApp(a.appId);
-    console.log(`\n[${i + 1}/${targets.length}] ${app.name} (${app.appId}) v${app.version} · ${app.tourKey}`);
+    // An iPad-only app is toured on its iPad screenshots (tourShots).
+    console.log(`\n[${i + 1}/${targets.length}] ${app.name} (${app.appId}) v${app.version} · ${app.tourKey}`
+      + (app.device === 'ipad' ? ' · iPad screenshots' : ''));
     if (a.hasSnapshot && !regenerate) {
       console.log(`  kept: reviewed for these screenshots (--only=${app.appId} --regenerate replaces it and its review)`);
       continue;

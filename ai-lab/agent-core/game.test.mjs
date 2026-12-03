@@ -78,7 +78,7 @@ for (const [guess, id] of RIGHT) {
   const named = matchGuess(guess, apps);
   const win = await checkGuess({ name: guess }, { state: secretState(id) });
   const lose = await checkGuess({ name: guess }, { state: secretState(otherThan(id)) });
-  ok(same(named, [id]) && win.correct === true && lose.correct === false,
+  ok(same(named, [id]) && win.correct === true && win.appId === id && lose.correct === false && !('appId' in lose),
      `"${guess}" names ${appById.get(id)?.name} and wins only for it`);
 }
 
@@ -117,7 +117,7 @@ const NOTHING = [
 ];
 for (const guess of NOTHING) ok(matchGuess(guess, apps).length === 0, `"${guess}" names no app`);
 const toeholds = await checkGuess({ name: 'Toeholds are fun' }, { state: secretState(ID.toehold) });
-ok(toeholds.correct === false && !toeholds.appName, '"Toeholds are fun" does not win for Toehold');
+ok(toeholds.correct === false && !toeholds.appName && !('appId' in toeholds), '"Toeholds are fun" does not win for Toehold');
 const sudokuQ = await checkGuess({ name: 'Is it a sudoku app?' }, { state: secretState(ID.toehold) });
 ok(sudokuQ.correct === false && sudokuQ.recognized === false && !sudokuQ.appName,
    'a sudoku question sent as a guess does not win for Toehold');
@@ -276,11 +276,15 @@ ok(redactName(dealtDesc, g.state.name, g.state.appId) === dealtDesc, 'dealt desc
 ok(g.facts.includes('category:') && g.facts.includes('what it does'), 'fact sheet has playable attributes');
 
 const wrong = await checkGuess({ name: 'Definitely Not This App' }, { state: g.state });
-ok(wrong.correct === false && !wrong.appName, 'wrong guess reveals nothing');
+// The Sources drawer's app card is built from appId (agent.mjs sourcesOf), so
+// a result that is not the end of the round must not carry it either.
+ok(wrong.correct === false && !wrong.appName && !wrong.appUrl && !('appId' in wrong), 'wrong guess reveals nothing');
+const wrongApp = await checkGuess({ name: apps.find((a) => a.appId !== g.state.appId).name }, { state: g.state });
+ok(wrongApp.correct === false && !wrongApp.appName && !wrongApp.appUrl && !('appId' in wrongApp), "another app's name reveals nothing");
 ok(g.state.over === false, 'wrong guess leaves the round open');
 
 const right = await checkGuess({ name: g.state.name }, { state: g.state });
-ok(right.correct === true && right.appName === g.state.name, 'correct guess reveals the name');
+ok(right.correct === true && right.appName === g.state.name && right.appId === g.state.appId, 'correct guess reveals the name and id');
 ok(g.state.over === true, 'correct guess ends the round');
 
 // resume: a finished round must deal a NEW app rather than replay the old one
@@ -306,7 +310,7 @@ ok(resumed.fresh === false && resumed.state.appId === live.appId, 'in-progress r
 ok(resumed.state.asked === 4, 'question count survives the round-trip');
 
 const gaveUp = giveUp({}, { state: resumed.state });
-ok(gaveUp.appName === live.name && resumed.state.over === true, 'give_up reveals and ends');
+ok(gaveUp.appName === live.name && gaveUp.appId === live.appId && resumed.state.over === true, 'give_up reveals and ends');
 
 // unknown token → fresh game, never a crash
 ok((await loadGame('not-a-real-token')).fresh === true, 'bad token starts a new round gracefully');

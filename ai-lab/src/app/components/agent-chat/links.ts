@@ -12,6 +12,9 @@ const TRAILING = /[.,;:!?)\]}]+$/;
 // An App Store app or developer page (/us/app/cosmic-cadets/id6782706983,
 // /us/developer/john-doan/id6771974020), nothing else on apps.apple.com.
 const STORE_PAGE = /^\/(?:[a-z]{2}\/)?(?:app|developer)\/(?:[^/]+\/)?id\d+\/?$/;
+// The portfolio moved to johnvdoan.com; jdoan5.github.io stays so answers
+// and profile data that still name the old address keep their links.
+const OWN_SITES = new Set(['johnvdoan.com', 'www.johnvdoan.com', 'jdoan5.github.io']);
 
 /** John's own sites, and App Store app and developer pages. Answers can echo
  *  what a tool fetched, and reviews are written by strangers, so any other
@@ -27,9 +30,22 @@ export function isLinkable(url: URL): boolean {
   const path = url.pathname.toLowerCase();
   if (url.hostname === 'apps.apple.com') return STORE_PAGE.test(path);
   return (
-    url.hostname === 'jdoan5.github.io' ||
+    OWN_SITES.has(url.hostname) ||
     (url.hostname === 'github.com' && (path === '/jdoan5' || path.startsWith('/jdoan5/')))
   );
+}
+
+/** The href for a URL a tool returned (a source card's store link), or null
+ *  when it is not a string, does not parse or is not allowlisted. The server
+ *  already keeps only App Store URLs; this is the browser's own check. */
+export function linkHref(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const url = new URL(raw);
+    return isLinkable(url) ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Split answer text into plain runs and allowlisted links. The template

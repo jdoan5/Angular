@@ -1,7 +1,11 @@
-// Vercel serverless function: POST /api/agent
-// Body: { message: string, history?: [{role:'user'|'model', text:string}] }
-// The GEMINI_API_KEY env var is configured in Vercel project settings and
-// never leaves the server.
+// Vercel serverless function: /api/agent
+//   POST { message: string, history?: [{role:'user'|'model', text:string}] }
+//                       → NDJSON stream of one agent turn
+//   GET                 → { ok, hasKey, auth, commit, commitSource } health
+//   GET ?radar=1        → { as_of, age_days, stale } how old the Review Radar
+//                         snapshot is, for the Analyst's date chip
+// Neither GET calls Gemini or needs a key. The GEMINI_API_KEY env var is
+// configured in Vercel project settings and never leaves the server.
 
 import { runAgentStream } from '../agent-core/agent.mjs';
 import { AGENTS } from '../agent-core/agents.mjs';
@@ -17,6 +21,11 @@ const MAX_HISTORY_TURNS = 20;
 // 20 turns x 2000 chars is 40k of replay per request; this caps the sum.
 const MAX_HISTORY_CHARS = 16_000;
 const MAX_TOKEN_CHARS = 4096;
+// The snapshot is cached 15 minutes in-process (radar.mjs); the edge holds
+// its age for as long. A last good copy served after a failed refresh is
+// held only a minute, so the chip catches the recovery.
+const RADAR_CACHE = 'public, s-maxage=900';
+const RADAR_FALLBACK_CACHE = 'public, s-maxage=60';
 
 /** Reject anything a third-party page could send without a CORS preflight.
  *  A cross-site form-encoded POST (mode:'no-cors') used to be parsed into
@@ -113,8 +122,35 @@ export function visitorError(err) {
   return 'Agent request failed.';
 }
 
+/** GET ?radar=1: the snapshot's date and age, so the Analyst can show them
+ *  before a visitor spends a question. Public data, no key, no model call;
+ *  why a refresh failed stays in the server log. */
+async function radarAge(res) {
+  let answer;
+  try {
+    const { snapshot, fetchError } = await loadSnapshot();
+    const { as_of, age_days, stale, fetch_error } = sourceOf(snapshot, fetchError);
+    answer = { as_of, age_days, stale, ...(fetch_error ? { fetch_error } : {}) };
+  } catch (err) {
+    console.error('radar age failed:', err);
+    res.setHeader('cache-control', 'no-store');
+    res.status(503).json({ error: 'The Review Radar snapshot is unavailable right now.' });
+    return;
+  }
+  res.setHeader('cache-control', answer.fetch_error ? RADAR_FALLBACK_CACHE : RADAR_CACHE);
+  res.status(200).json(answer);
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
+    // new URL, not req.query: dev-server.mjs and server.mjs have no
+    // req.query, and all three servers must answer the same.
+    const radar = new URL(req.url ?? '/', 'http://x').searchParams.get('radar');
+    if (radar !== null) {
+      if (radar === '1') await radarAge(res);
+      else res.status(400).json({ error: 'radar must be 1' });
+      return;
+    }
     // Health/status for the UI banner: is the agent configured? And which
     // commit this backend runs, for Catalog Watch to compare with main.
     const { commit, source } = deployedCommit();

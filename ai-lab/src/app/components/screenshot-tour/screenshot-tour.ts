@@ -1,4 +1,6 @@
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FRAME_SIZE, IPAD_FRAME, frameDevice } from './frame';
+import type { Device } from './frame';
 
 /** A starter chip: the label the stage shows and the app it opens. */
 export interface TourStarter {
@@ -7,14 +9,17 @@ export interface TourStarter {
 }
 
 /** One icon in the strip (GET /api/tour). shots are the 600x1300 URLs in
- *  App Store order, so frames can appear before any tour is looked up.
- *  hasSnapshot: a reviewed tour exists for these exact screenshots. */
+ *  App Store order (600x800 iPad ones when device is 'ipad'), so frames can
+ *  appear before any tour is looked up. device is missing from a strip
+ *  cached before iPad tours: an iPhone. hasSnapshot: a reviewed tour exists
+ *  for these exact screenshots. */
 interface TourApp {
   appId: number;
   name: string;
   artwork: string;
   version: string;
   tourKey: string;
+  device?: Device;
   shots: string[];
   hasSnapshot: boolean;
 }
@@ -31,6 +36,8 @@ interface Tour {
   name: string;
   version: string;
   tourKey: string;
+  /** 'ipad' on an iPad tour; an iPhone tour has none. */
+  device?: Device;
   shots: { url: string }[];
   callouts: Callout[];
   dropped: { count: number; reasons: Record<string, number> };
@@ -262,6 +269,11 @@ export class ScreenshotTour implements OnInit {
   /** The tour's own shots once drawn (its boxes were measured on exactly
    *  those), else the strip's so the frames show up immediately. */
   readonly shots = computed(() => this.tour()?.shots.map((s) => s.url) ?? this.selected()?.shots ?? []);
+  /** A tall phone frame, or a 3:4 portrait one for an iPad-only app. */
+  readonly device = computed(() => frameDevice(this.tour(), this.selected()));
+  readonly ipad = computed(() => this.device() === 'ipad');
+  readonly frame = computed(() => FRAME_SIZE[this.device()]);
+  readonly ipadFrame = IPAD_FRAME;
   readonly pins = computed(() => toPins(this.tour()));
   readonly pinsByShot = computed(() => this.shots().map((_, i) => this.pins().filter((p) => p.shot === i)));
   readonly active = computed(() => this.pins().find((p) => p.n === this.activePin()) ?? null);

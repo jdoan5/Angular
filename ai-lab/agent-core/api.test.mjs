@@ -17,8 +17,13 @@ import { pathToFileURL } from 'node:url';
 import agentHandler, { sanitizeHistory, historyForTurn, visitorError } from '../api/agent.mjs';
 import missionHandler from '../api/mission.mjs';
 import tourHandler from '../api/tour.mjs';
-import { runAgentStream } from './agent.mjs';
+import { runAgentStream, sourcesOf } from './agent.mjs';
 import { seal, unseal } from './game.mjs';
+import {
+  sourceOf, TRACKED,
+  _setFetcherForTests as _setRadarFetcherForTests, _setClockForTests as _setRadarClockForTests,
+  _resetCacheForTests as _resetRadarForTests,
+} from './radar.mjs';
 import {
   tourKey, selectShots, _setCatalogForTests, _setFetcherForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
@@ -241,6 +246,84 @@ test('agent: GET adds commit and commitSource to { ok, hasKey, auth }, and nothi
   const own = await call(agentHandler, { method: 'GET' });
   const { commit, source } = deployedCommit({ env: {} });
   assert.deepEqual(own.body, { ok: true, hasKey: false, auth: 'aistudio', commit, commitSource: source });
+});
+
+// ------------------------------------------- GET ?radar=1, the date chip
+
+// Exported 2026-11-06, as the snapshot John's Analyst was reading in December.
+const RADAR_SNAPSHOT = { generated_at: '2026-11-06T20:01:25Z', overview: [], rating_by_version: [], weekly_velocity: [] };
+const RADAR_AT = Date.parse(RADAR_SNAPSHOT.generated_at);
+
+/** The snapshot fetcher and clock behind radar.mjs, restored after the test. */
+function stubRadar(t, { fetcher = async () => RADAR_SNAPSHOT, now = RADAR_AT + 3_600_000 } = {}) {
+  _resetRadarForTests();
+  _setRadarFetcherForTests(fetcher);
+  _setRadarClockForTests(() => now);
+  t.after(() => {
+    _setRadarFetcherForTests(null);
+    _setRadarClockForTests(null);
+    _resetRadarForTests();
+  });
+}
+
+test('agent: GET ?radar=1 answers the snapshot\'s date and age without credentials, edge-cached', async (t) => {
+  stubRadar(t);
+  const res = await call(agentHandler, { method: 'GET', url: '/api/agent?radar=1' });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, { as_of: '2026-11-06', age_days: 0, stale: false });
+  assert.equal(res.headers['cache-control'], 'public, s-maxage=900');
+});
+
+test('agent: GET ?radar=1 on an old snapshot says how old, in days', async (t) => {
+  stubRadar(t, { now: RADAR_AT + 26 * 86_400_000 });
+  const res = await call(agentHandler, { method: 'GET', url: '/api/agent?radar=1' });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, { as_of: '2026-11-06', age_days: 26, stale: true });
+  // The same numbers the Analyst's tools hand the model.
+  const { as_of, age_days, stale } = sourceOf(RADAR_SNAPSHOT, false, RADAR_AT + 26 * 86_400_000);
+  assert.deepEqual(res.body, { as_of, age_days, stale });
+});
+
+test('agent: GET ?radar=1 after a failed refresh flags the last good copy and holds it a minute', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  stubRadar(t);
+  assert.equal((await call(agentHandler, { method: 'GET', url: '/api/agent?radar=1' })).statusCode, 200);
+  _setRadarFetcherForTests(async () => { throw new Error('raw.githubusercontent.com 503'); });
+  _resetRadarForTests({ keepCopy: true });
+  const res = await call(agentHandler, { method: 'GET', url: '/api/agent?radar=1' });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, { as_of: '2026-11-06', age_days: 0, stale: false, fetch_error: true });
+  assert.equal(res.headers['cache-control'], 'public, s-maxage=60');
+});
+
+test('agent: GET ?radar=1 with no copy at all is a visitor-safe 503, never cached', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  stubRadar(t, { fetcher: async () => { throw new Error('getaddrinfo ENOTFOUND raw.githubusercontent.com'); } });
+  const res = await call(agentHandler, { method: 'GET', url: '/api/agent?radar=1' });
+  assert.equal(res.statusCode, 503);
+  assert.deepEqual(res.body, { error: 'The Review Radar snapshot is unavailable right now.' });
+  assert.equal(res.headers['cache-control'], 'no-store');
+  assert.doesNotMatch(JSON.stringify(res.body), /ENOTFOUND|github/i, 'the cause stays in the log');
+  assert.equal(logged.mock.callCount(), 1);
+});
+
+test('agent: GET radar= anything but 1 is 400; the plain GET is unchanged and never reads the snapshot', async (t) => {
+  let fetches = 0;
+  stubRadar(t, { fetcher: async () => { fetches++; return RADAR_SNAPSHOT; } });
+  for (const q of ['radar=0', 'radar=true', 'radar=', 'radar=2&radar=1']) {
+    const res = await call(agentHandler, { method: 'GET', url: `/api/agent?${q}` });
+    assert.equal(res.statusCode, 400, q);
+    assert.deepEqual(res.body, { error: 'radar must be 1' });
+  }
+  const { commit, source } = deployedCommit();
+  const health = { ok: true, hasKey: false, auth: 'aistudio', commit, commitSource: source };
+  for (const url of ['/api/agent', '/api/agent?', '/api/agent?app=1', '/api/agent?Radar=1']) {
+    const res = await call(agentHandler, { method: 'GET', url });
+    assert.equal(res.statusCode, 200, String(url));
+    assert.deepEqual(res.body, health, String(url));
+    assert.equal(res.headers['cache-control'], undefined, 'the health check stays uncached');
+  }
+  assert.equal(fetches, 0);
 });
 
 test('build-info.json holds its $Format placeholders in a checkout, the archived commit in an export', () => {
@@ -723,6 +806,183 @@ test('the 6-argument call still builds the real client (NO_KEY without credentia
   );
 });
 
+// ------------------------------------------------------ the Sources drawer
+
+/** Every key at any depth: a source may carry no review words under any name. */
+const keysDeep = (v) => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => [k, ...keysDeep(x)]) : []);
+const WORD_KEYS = /^(?:text|title|content|author|reviews?|body|label|guessed)$/i;
+
+const STORE = 'https://apps.apple.com/us/app/toehold-sudoku-explained/id6801322941';
+const appDetails = (over = {}) => ({
+  appId: 6801322941, name: 'Toehold: Sudoku Explained', description: 'Sudoku that explains.', version: '1.2',
+  averageRating: 4.666667, ratingCount: 3, url: `${STORE}?uo=4`, releaseNotes: 'Fixes.', iPadOnly: false, ...over,
+});
+
+test('sources: get_app_details is an app card with a clean store link', () => {
+  assert.deepEqual(sourcesOf('get_app_details', { appId: 6801322941 }, appDetails()), [{
+    kind: 'app', appId: 6801322941, name: 'Toehold: Sudoku Explained', version: '1.2',
+    rating: 4.67, ratingCount: 3, url: STORE,
+  }]);
+  // No ratings yet: null, not 0 stars.
+  const [fresh] = sourcesOf('get_app_details', {}, appDetails({ averageRating: null, ratingCount: 0 }));
+  assert.equal(fresh.rating, null);
+  assert.equal(fresh.ratingCount, 0);
+});
+
+test('sources: the app card keeps a listing version only as dotted numbers, and bounds names', () => {
+  const versionOf = (version) => sourcesOf('get_app_details', {}, appDetails({ version }))[0].version;
+  for (const ok of ['1.0', '2.1.1', '10.12.3', '7']) assert.equal(versionOf(ok), ok);
+  for (const bad of ['1.2 <b>beta</b>', '1.0 ', 'v1.2', '1..2', '1.2.3.4.5.6', '1'.repeat(7), '9'.repeat(5000), '', null, 42, ['1.2']]) {
+    assert.equal(versionOf(bad), null, JSON.stringify(bad));
+  }
+
+  // The store caps names at 30 characters; anything past 100 is cut, by code point.
+  const long = '🍩'.repeat(150);
+  const nameOf = (name) => sourcesOf('get_app_details', {}, appDetails({ name }))[0].name;
+  assert.equal(nameOf('Toehold: Sudoku Explained'), 'Toehold: Sudoku Explained');
+  assert.equal(nameOf('x'.repeat(100)), 'x'.repeat(100));
+  assert.equal(nameOf(long), `${'🍩'.repeat(99)}…`);
+  for (const bad of [null, undefined, 42, { name: 'X' }]) assert.equal(nameOf(bad), '', String(bad));
+
+  const reveal = { correct: true, appId: 6801322941, appName: long, appUrl: STORE, questionsUsed: 7 };
+  assert.equal(sourcesOf('check_guess', {}, reveal)[0].name, `${'🍩'.repeat(99)}…`);
+  assert.equal(sourcesOf('give_up', {}, { ...reveal, correct: undefined, revealed: true, appName: 7 })[0].name, '');
+});
+
+test('sources: a store link survives only as an https://apps.apple.com app or developer page', () => {
+  const urlOf = (url) => sourcesOf('get_app_details', {}, appDetails({ url }))[0].url;
+  assert.equal(urlOf(`${STORE}?uo=4#reviews`), STORE, 'query and fragment dropped');
+  assert.equal(urlOf('https://apps.apple.com/us/developer/john-doan/id6771974020'), 'https://apps.apple.com/us/developer/john-doan/id6771974020');
+  assert.equal(urlOf('https://apps.apple.com/app/id6801322941'), 'https://apps.apple.com/app/id6801322941');
+  for (const bad of [
+    'javascript:alert(document.cookie)',
+    'JAVASCRIPT:alert(1)//https://apps.apple.com/us/app/x/id1',
+    'data:text/html,<script>alert(1)</script>',
+    'http://apps.apple.com/us/app/x/id6801322941',
+    '//apps.apple.com/us/app/x/id6801322941',
+    'https://apps.apple.com.evil.example/us/app/x/id6801322941',
+    'https://apps.apple.com@evil.example/us/app/x/id6801322941',
+    'https://evil.example/?u=https://apps.apple.com/us/app/x/id1',
+    'https://xapps.apple.com/us/app/x/id6801322941',
+    'https://apps-apple.com/us/app/x/id6801322941',
+    'https://apps.apple.co/us/app/x/id6801322941',
+    'https://user:pw@apps.apple.com/us/app/x/id6801322941',
+    'https://apps.apple.com:8443/us/app/x/id6801322941',
+    'https://apps.apple.com\\@evil.example/us/app/x/id1',
+    ' https://apps.apple.com/us/app/x/id6801322941',
+    'https://apps.apple.com/us/app/x/id6801322941\n',
+    'https://apps.apple.com/us/app/x/id1/../../../redirect?to=https://evil.example',
+    'https://apps.apple.com/',
+    'https://apps.apple.com/us/story/id1',
+    'HTTPS://APPS.APPLE.COM/us/app/x/id6801322941',
+    '', null, undefined, 42, { href: STORE }, [STORE],
+  ]) {
+    assert.equal(urlOf(bad), null, JSON.stringify(bad) ?? String(bad));
+  }
+});
+
+test('sources: list_my_apps is the catalog count', () => {
+  assert.deepEqual(sourcesOf('list_my_apps', {}, { developerId: '6771974020', count: 20, apps: [] }), [{ kind: 'catalog', count: 20 }]);
+});
+
+test('sources: each snapshot tool cites the snapshot date, age and staleness, from radar.mjs', () => {
+  const fresh = sourceOf(RADAR_SNAPSHOT, false, RADAR_AT + 3_600_000);
+  const old = sourceOf(RADAR_SNAPSHOT, true, RADAR_AT + 26 * 86_400_000);
+  for (const tool of ['get_market_overview', 'get_version_ratings', 'get_rating_trend']) {
+    assert.deepEqual(sourcesOf(tool, {}, { apps: [], ...fresh }), [{ kind: 'radar', as_of: '2026-11-06', age_days: 0, stale: false }], tool);
+    assert.deepEqual(sourcesOf(tool, {}, { versions: [], ...old }),
+      [{ kind: 'radar', as_of: '2026-11-06', age_days: 26, stale: true, fetch_error: true }], tool);
+    // The notes are for the model; the drawer gets numbers only.
+    assert.ok(!keysDeep(sourcesOf(tool, {}, old)).some((k) => /note|source$/.test(k)), tool);
+  }
+});
+
+/** A review as each feed tool returns one, with words that must never leak. */
+const competitorReview = (rating, version, date) =>
+  ({ rating, title: 'SECRET TITLE', text: 'SECRET TEXT about my health', version, date });
+const ownReview = (rating, appVersion, date) =>
+  ({ rating, title: 'SECRET TITLE', text: 'SECRET TEXT', appVersion, date });
+
+test('sources: a competitor feed is counts, stars, versions and dates, never a review\'s words', () => {
+  const result = {
+    app: 'Finch: Self-Care Pet', page: 2, sort: 'mostHelpful', max_rating: 2, count: 4, page_reviews: 50, page_matching: 4,
+    reviews: [
+      competitorReview(1, '3.12.0', '2026-09-18'), competitorReview(2, '3.9.1', '2025-01-02'),
+      competitorReview(1, '3.14.2', '2026-11-30'), competitorReview(2, 'beta <b>x</b>', null),
+    ],
+    source: 'live App Store RSS (US)', feed_note: 'note',
+  };
+  const sources = sourcesOf('get_competitor_reviews', { app: 'Finch' }, result);
+  assert.deepEqual(sources, [{
+    kind: 'feed', app: 'Finch', appId: TRACKED['Finch: Self-Care Pet'].appId, sort: 'mostHelpful', page: 2, max_rating: 2,
+    count: 4, byStars: { 1: 2, 2: 2, 3: 0, 4: 0, 5: 0 },
+    versions: ['3.9.1', '3.14.2'], dates: ['2025-01-02', '2026-11-30'],
+  }]);
+  const json = JSON.stringify(sources);
+  assert.doesNotMatch(json, /SECRET|health|beta|<b>/);
+  assert.deepEqual(keysDeep(sources).filter((k) => WORD_KEYS.test(k)), []);
+  // All stars: no max_rating; an empty page: zero counts and no ranges.
+  const [all] = sourcesOf('get_competitor_reviews', {}, { ...result, max_rating: undefined, sort: 'mostRecent', page: 1, reviews: [] });
+  assert.deepEqual(all, { kind: 'feed', app: 'Finch', appId: TRACKED['Finch: Self-Care Pet'].appId, sort: 'mostRecent', page: 1, count: 0, byStars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+  // Only an app the tool resolved: never a prototype key.
+  for (const app of ['__proto__', 'constructor', 'Finch', 42, undefined]) {
+    assert.deepEqual(sourcesOf('get_competitor_reviews', {}, { ...result, app }), [], String(app));
+  }
+});
+
+test('sources: John\'s own review feed names the app only when this turn listed it', () => {
+  const result = {
+    appId: 6801322941, country: 'us', sort: 'mostRecent', page: 1, count: 2,
+    reviews: [ownReview(5, '1.2', '2026-11-20T18:38:35-07:00'), ownReview(4, '1.10', '2026-11-02T08:00:00-07:00')],
+  };
+  const named = sourcesOf('get_app_reviews', { appId: 6801322941 }, result, { appNames: new Map([[6801322941, 'Toehold: Sudoku Explained']]) });
+  assert.deepEqual(named, [{
+    kind: 'feed', app: 'Toehold: Sudoku Explained', appId: 6801322941, sort: 'mostRecent', page: 1,
+    count: 2, byStars: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 },
+    // 1.10 is newer than 1.2; Pacific 18:38 on the 20th is the 21st in UTC.
+    versions: ['1.2', '1.10'], dates: ['2026-11-02', '2026-11-21'],
+  }]);
+  assert.doesNotMatch(JSON.stringify(named), /SECRET/);
+  assert.equal(sourcesOf('get_app_reviews', { appId: 6801322941 }, result)[0].app, null, 'unknown this turn: no name');
+  assert.deepEqual(sourcesOf('get_app_reviews', {}, { ...result, appId: '6801322941' }), []);
+  // The name map gets the same bound as the app card, and nothing but strings.
+  const nameFrom = (name) => sourcesOf('get_app_reviews', {}, result, { appNames: new Map([[6801322941, name]]) })[0].app;
+  assert.equal(nameFrom('y'.repeat(500)), `${'y'.repeat(99)}…`);
+  assert.equal(nameFrom({ toString: () => 'SECRET' }), null);
+});
+
+test('sources: errors, skipped calls and tools with nothing to cite give none', () => {
+  for (const tool of ['list_my_apps', 'get_app_details', 'get_app_reviews', 'get_market_overview', 'get_version_ratings',
+    'get_rating_trend', 'get_competitor_reviews', 'check_guess', 'give_up']) {
+    assert.deepEqual(sourcesOf(tool, {}, { error: 'tool budget for this turn is used up' }), [], tool);
+    assert.deepEqual(sourcesOf(tool, {}, undefined), [], tool);
+  }
+  assert.deepEqual(sourcesOf('get_developer_profile', {}, getDeveloperProfile()), []);
+  assert.deepEqual(sourcesOf('not_a_tool', {}, appDetails()), []);
+  // A snapshot result without its provenance is not cited as one.
+  assert.deepEqual(sourcesOf('get_rating_trend', {}, { app: 'HabitKit' }), []);
+});
+
+test('sources: a guess cites nothing until a tool has ended the round', () => {
+  const tally = { questionsUsed: 7, questionsLeft: 13 };
+  for (const result of [
+    { correct: false, guessed: 'Toehold', ...tally },
+    { correct: false, guessed: 'Moon Muffins', recognized: false, note: 'not an app', ...tally },
+    { error: 'Name one app at a time' },
+    { error: 'One guess per question - ask the player which single app they mean' },
+  ]) {
+    assert.deepEqual(sourcesOf('check_guess', { name: 'Toehold' }, result), [], JSON.stringify(result));
+  }
+  const right = { correct: true, appId: 6801322941, appName: 'Toehold: Sudoku Explained', appUrl: `${STORE}?uo=4`, questionsUsed: 7 };
+  assert.deepEqual(sourcesOf('check_guess', { name: 'Toehold' }, right), [{
+    kind: 'reveal', appId: 6801322941, name: 'Toehold: Sudoku Explained', url: STORE, questionsUsed: 7, outcome: 'guessed',
+  }]);
+  const gaveUp = { revealed: true, appId: 6801322941, appName: 'Toehold: Sudoku Explained', appUrl: 'javascript:alert(1)', questionsUsed: 20 };
+  assert.deepEqual(sourcesOf('give_up', {}, gaveUp), [{
+    kind: 'reveal', appId: 6801322941, name: 'Toehold: Sudoku Explained', url: null, questionsUsed: 20, outcome: 'gave_up',
+  }]);
+});
+
 // ------------------------------------------------------ history caps and H3
 
 const pairs = (n, len) =>
@@ -844,29 +1104,53 @@ test('isIPadOnly: iPad devices and no iPhone; watch-only, Mac-only and missing l
   assert.equal(isIPadOnly(undefined), false);
 });
 
-// Keep this last: it leaves its fake catalog in tools.mjs's 10-minute cache,
-// and no test in this file reads the real one.
-test('tools: list_my_apps puts the newest release first; get_app_details flags an iPad-only app', async (t) => {
-  const listing = (trackId, trackName, releaseDate, supportedDevices) => ({
-    wrapperType: 'software', kind: 'software', trackId, trackName, releaseDate, supportedDevices,
-    description: 'An app.', version: '1.0', trackViewUrl: `https://apps.apple.com/us/app/id${trackId}`,
-  });
-  const apps = [
-    listing(11, 'Older', '2026-06-01T07:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
-    listing(12, 'Newest', '2026-11-20T08:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
-    listing(13, 'Tablet', '2026-11-17T08:00:00Z', ['iPadAir-iPadAir']),
-  ];
+// Keep these last: they leave the fake catalog below in tools.mjs's 10-minute
+// cache (and game.mjs's 5-minute one), and no test above reads the real one.
+// Every test from here on stubs the same catalog, so each passes alone too.
+const listing = (trackId, trackName, releaseDate, supportedDevices, extra = {}) => ({
+  wrapperType: 'software', kind: 'software', trackId, trackName, releaseDate, supportedDevices,
+  description: 'An app.', version: '1.0', trackViewUrl: `https://apps.apple.com/us/app/id${trackId}?uo=4`, ...extra,
+});
+const FAKE_APPS = [
+  listing(11, 'Older', '2026-06-01T07:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
+  listing(12, 'Newest', '2026-11-20T08:00:00Z', ['iPhone5s-iPhone5s', 'iPadAir-iPadAir']),
+  listing(13, 'Tablet', '2026-11-17T08:00:00Z', ['iPadAir-iPadAir'], { averageUserRating: 4.666667, userRatingCount: 3 }),
+];
+// Newest's review feed: words that must never reach a source.
+const feedEntry = (stars, version, updated) => ({
+  'im:rating': { label: String(stars) }, 'im:version': { label: version }, updated: { label: updated },
+  title: { label: 'SECRET TITLE' }, content: { label: 'SECRET TEXT' }, author: { name: { label: 'Some Person' } },
+});
+const NEWEST_FEED = { feed: { entry: [
+  feedEntry(5, '1.2', '2026-11-20T18:38:35-07:00'),
+  feedEntry(1, '1.10', '2026-11-02T08:00:00-07:00'),
+  feedEntry(1, '1.9', '2026-11-10T08:00:00-07:00'),
+] } };
+
+/** Stub the App Store: the developer lookup, per-app lookups and review
+ *  feeds, from FAKE_APPS. Returns every URL asked for. */
+function stubStore(t) {
   const urls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
     urls.push(String(url));
-    const q = new URL(String(url)).searchParams;
-    const results = q.get('entity') === 'software'
-      ? [{ wrapperType: 'artist', artistId: 6771974020 }, ...apps]
-      : apps.filter((a) => a.trackId === Number(q.get('id')));
-    return new Response(JSON.stringify({ resultCount: results.length, results }), {
-      status: 200, headers: { 'content-type': 'application/json' },
-    });
+    const u = new URL(String(url));
+    let body;
+    if (u.pathname.includes('/rss/customerreviews/')) {
+      body = /\/id=12\//.test(u.pathname) ? NEWEST_FEED : { feed: {} };
+    } else {
+      const q = u.searchParams;
+      const results = q.get('entity') === 'software'
+        ? [{ wrapperType: 'artist', artistId: 6771974020 }, ...FAKE_APPS]
+        : FAKE_APPS.filter((a) => a.trackId === Number(q.get('id')));
+      body = { resultCount: results.length, results };
+    }
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   });
+  return urls;
+}
+
+test('tools: list_my_apps puts the newest release first; get_app_details flags an iPad-only app', async (t) => {
+  const urls = stubStore(t);
   const { apps: listed } = await listMyApps();
   assert.deepEqual(listed.map((a) => a.name), ['Newest', 'Tablet', 'Older']);
   assert.equal((await getAppDetails({ appId: 13 })).iPadOnly, true);
@@ -895,4 +1179,88 @@ test('useFreshLookups adds a throwaway parameter to App Store lookups only, and 
   assert.match(seen[2], /^https:\/\/itunes\.apple\.com\/lookup\?id=1&country=us&_=\d+\.\d+$/);
   assert.notEqual(seen[2], seen[3], 'every fresh lookup is a new URL');
   assert.equal(seen[4], other, 'only App Store lookups');
+});
+
+test('sources: tool-end carries them beside the trace line; a review feed carries counts, never words', async (t) => {
+  stubStore(t);
+  const ai = fakeAI([
+    [chunk([fnCall('list_my_apps', 'a'), fnCall('get_app_details', 'b', { appId: 13 }), fnCall('get_app_reviews', 'c', { appId: 12 })])],
+    [chunk([text('Newest has three reviews.')], 'STOP')],
+  ]);
+  const { error, of } = await runTurn({ agent: 'reviews', ai });
+  assert.equal(error, null);
+  const ends = of('tool-end');
+  assert.deepEqual(ends.map((e) => e.summary), ['3 apps found', 'Tablet — 4.666667★ (3 ratings), v1.0, iPad only', '3 reviews fetched (mostRecent, us)']);
+  assert.deepEqual(ends.map((e) => e.sources), [
+    [{ kind: 'catalog', count: 3 }],
+    [{ kind: 'app', appId: 13, name: 'Tablet', version: '1.0', rating: 4.67, ratingCount: 3, url: 'https://apps.apple.com/us/app/id13' }],
+    // Named from the list_my_apps result earlier in the same turn.
+    [{
+      kind: 'feed', app: 'Newest', appId: 12, sort: 'mostRecent', page: 1, count: 3,
+      byStars: { 1: 2, 2: 0, 3: 0, 4: 0, 5: 1 }, versions: ['1.2', '1.10'], dates: ['2026-11-02', '2026-11-21'],
+    }],
+  ]);
+  const sources = ends.map((e) => e.sources);
+  assert.doesNotMatch(JSON.stringify(sources), /SECRET|Some Person/);
+  assert.deepEqual(keysDeep(sources).filter((k) => WORD_KEYS.test(k)), []);
+  // The model still read the reviews themselves; only the drawer goes without.
+  const read = ai.requests[1].contents.at(-1).parts[2].functionResponse.response.result.reviews;
+  assert.equal(read[0].text, 'SECRET TEXT');
+});
+
+test('sources: a Guess round cites nothing, and hints nothing, until it ends; then the app card', async (t) => {
+  stubStore(t);
+  const state = { appId: 12, name: 'Newest', url: FAKE_APPS[1].trackViewUrl, asked: 0, over: false };
+  // One visitor message: api/agent.mjs charges the question before the turn.
+  const ask = (rounds) => {
+    state.asked++;
+    const context = { state, systemSuffix: '\n(test)', onFinish: (send) => send({ type: 'game', token: 'sealed', over: state.over }) };
+    return runTurn({ agent: 'guess', ai: fakeAI(rounds), context });
+  };
+  const answer = (t2) => [chunk([text(t2)], 'STOP')];
+  const turns = [
+    await ask([answer('Yes, it runs on iPhone.')]),
+    await ask([[chunk([fnCall('check_guess', 'g', { name: 'Older' })])], answer('Not that one!')]),
+    // Not an app, then two at once: neither is judged.
+    await ask([[chunk([fnCall('check_guess', 'g1', { name: 'Moon Muffins' }), fnCall('check_guess', 'g2', { name: 'Older or Tablet' })])], answer('Which one?')]),
+    await ask([[chunk([fnCall('check_guess', 'g', { name: 'Tablet' })])], answer('No.')]),
+  ];
+  for (const [i, { error, events }] of turns.entries()) {
+    assert.equal(error, null, `question ${i + 1}`);
+    assert.ok(events.every((e) => !('sources' in e)), `question ${i + 1}: no sources`);
+    // Nothing on screen names, links or numbers the secret app.
+    assert.doesNotMatch(JSON.stringify(events), /Newest|id12|apps\.apple\.com|appId|appUrl|appName/, `question ${i + 1}`);
+  }
+  assert.equal(state.over, false);
+
+  const won = await ask([[chunk([fnCall('check_guess', 'g', { name: 'Newest' })])], answer('Yes! It was Newest.')]);
+  assert.equal(won.error, null);
+  assert.equal(state.over, true);
+  const [end] = won.of('tool-end');
+  assert.equal(end.summary, 'correct — Newest');
+  assert.deepEqual(end.sources, [{
+    kind: 'reveal', appId: 12, name: 'Newest', url: 'https://apps.apple.com/us/app/id12', questionsUsed: 5, outcome: 'guessed',
+  }]);
+  assert.deepEqual(won.of('game').map((e) => e.over), [true], 'sealed as over in the same stream');
+});
+
+test('sources: a wrong guess hands the model nothing about the secret either', async (t) => {
+  stubStore(t);
+  const state = { appId: 12, name: 'Newest', url: FAKE_APPS[1].trackViewUrl, asked: 3, over: false };
+  const ai = fakeAI([[chunk([fnCall('check_guess', 'g', { name: 'Tablet' })])], [chunk([text('No.')], 'STOP')]]);
+  const { of } = await runTurn({ agent: 'guess', ai, context: { state, systemSuffix: '\n(test)', onFinish: () => {} } });
+  const result = ai.requests[1].contents.at(-1).parts[0].functionResponse.response.result;
+  assert.deepEqual(result, { correct: false, guessed: 'Tablet', questionsUsed: 3, questionsLeft: 17 });
+  assert.ok(!('sources' in of('tool-end')[0]));
+});
+
+test('sources: give_up reveals the app card with the questions used', async () => {
+  const state = { appId: 13, name: 'Tablet', url: FAKE_APPS[2].trackViewUrl, asked: 20, over: false };
+  const ai = fakeAI([[chunk([fnCall('give_up', 'u')])], [chunk([text('It was Tablet.')], 'STOP')]]);
+  const { error, of } = await runTurn({ agent: 'guess', ai, context: { state, systemSuffix: '\n(test)', onFinish: () => {} } });
+  assert.equal(error, null);
+  assert.deepEqual(of('tool-end'), [{
+    type: 'tool-end', tool: 'give_up', summary: 'revealed — Tablet',
+    sources: [{ kind: 'reveal', appId: 13, name: 'Tablet', url: 'https://apps.apple.com/us/app/id13', questionsUsed: 20, outcome: 'gave_up' }],
+  }]);
 });

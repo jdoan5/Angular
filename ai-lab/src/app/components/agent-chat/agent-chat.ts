@@ -1,8 +1,11 @@
-import { Component, ElementRef, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AgentService, ChatMessage } from '../../services/agent.service';
-import { linkSegments } from './links';
+import { linkHref, linkSegments } from './links';
 import type { Segment } from './links';
+import { AnswerReceipts } from './receipts';
+import { radarChip, receiptsOf, receiptsSpoken, spokenText } from './sources';
+import type { Receipts } from './sources';
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 
@@ -15,15 +18,18 @@ function reducedMotion(): boolean {
  *  doesn't lose anything. */
 @Component({
   selector: 'app-agent-chat',
-  imports: [FormsModule],
+  imports: [FormsModule, AnswerReceipts],
   templateUrl: './agent-chat.html',
   styleUrl: './agent-chat.scss',
 })
-export class AgentChat {
+export class AgentChat implements AfterViewInit {
   readonly agentId = input.required<string>();
   readonly heading = input('');
   readonly description = input('');
   readonly starters = input<string[]>([]);
+  /** The App Review Analyst: show the Review Radar snapshot's date in the
+   *  empty state, before a question is spent on data that may be weeks old. */
+  readonly radarDate = input(false);
 
   readonly agent = inject(AgentService);
 
@@ -51,12 +57,22 @@ export class AgentChat {
     return a ? [a] : [];
   });
 
+  readonly radarChip = computed(() => (this.radarDate() ? radarChip(this.agent.radar()) : null));
+
   private readonly segmentCache = new WeakMap<ChatMessage, Segment[]>();
+  private readonly receiptsCache = new WeakMap<ChatMessage, Receipts | null>();
   private followId = '';
   private watched: { id: string; pending: boolean } | null = null;
+  /** Whether the thread is following the newest message: set by the follow
+   *  effect when it scrolls (or holds back), then by the visitor's own
+   *  scrolling. Read when deferred receipts land after that scroll. */
+  private pinned = false;
 
   constructor() {
     this.agent.checkHealth();
+    effect(() => {
+      if (this.radarDate()) this.agent.loadRadar();
+    });
     // Follow new messages, but never yank the user back down if they've
     // scrolled up to re-read something. An empty stage starts at the top:
     // scrolling it to the bottom hid the heading on short phones.
@@ -70,8 +86,8 @@ export class AgentChat {
         if (switched && el) el.scrollTop = 0;
         return;
       }
-      const nearBottom = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-      if (!switched && !nearBottom) return;
+      this.pinned = switched || !el || this.nearBottom(el);
+      if (!this.pinned) return;
       const behavior = switched || reducedMotion() ? 'auto' : 'smooth';
       queueMicrotask(() =>
         this.thread?.nativeElement.scrollTo({ top: this.thread.nativeElement.scrollHeight, behavior })
@@ -87,10 +103,24 @@ export class AgentChat {
       if (was?.id !== id) {
         this.announcement.set(null);
       } else if (was.pending && !pending && last?.role === 'model') {
-        const text = last.error ? last.text : `Answer: ${last.text}`;
+        // The receipts are told once, here, not as they render.
+        const text = spokenText(last.error ? last.text : `Answer: ${last.text}`, receiptsSpoken(this.receipts(last)));
         this.announcement.update((a) => ({ n: (a?.n ?? 0) + 1, text }));
       }
     });
+  }
+
+  // A plain listener, outside change detection: it only updates pinned.
+  // Moving down (a smooth follow still under way) or resting near the end
+  // keeps following; scrolling up to re-read stops it. Not afterNextRender:
+  // it pulls about 3 kB into the first load.
+  ngAfterViewInit(): void {
+    const el = this.thread?.nativeElement;
+    let top = 0;
+    el?.addEventListener('scroll', () => {
+      this.pinned = el.scrollTop > top || this.nearBottom(el);
+      top = el.scrollTop;
+    }, { passive: true });
   }
 
   send(text?: string): void {
@@ -112,6 +142,25 @@ export class AgentChat {
     this.focusThread();
   }
 
+  /** Guess My App: a clean slate after a round ends. Focus goes to the
+   *  thread, since the button that had it is gone with the old round. */
+  newRound(): void {
+    this.agent.newRound(this.agentId());
+    const el = this.thread?.nativeElement;
+    if (el) el.scrollTop = 0;
+    this.focusThread();
+    this.announcement.update((a) => ({ n: (a?.n ?? 0) + 1, text: 'New round. Ask your first yes or no question.' }));
+  }
+
+  /** Deferred receipts render after the follow effect's scroll, so a reveal
+   *  card or Sources summary would sit below the fold. Scroll on to them,
+   *  unless the visitor has scrolled up to read something. */
+  receiptsRendered(): void {
+    const el = this.thread?.nativeElement;
+    if (!el || !this.pinned) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+
   /** Answers are split into text and allowlisted links once they finish;
    *  while streaming, a half-written URL would be a link to the wrong page. */
   segments(m: ChatMessage): Segment[] {
@@ -124,10 +173,26 @@ export class AgentChat {
     return segs;
   }
 
+  /** The receipts under a finished answer, from its trace's sources. Never
+   *  while it streams. A failed answer keeps only a reveal: the round is over
+   *  even if the host's reply broke, but its sources back no answer. */
+  receipts(m: ChatMessage): Receipts | null {
+    if (m.role !== 'model' || m.pending) return null;
+    if (this.receiptsCache.has(m)) return this.receiptsCache.get(m)!;
+    let r = receiptsOf(m.trace, linkHref);
+    if (r && m.error) r = r.reveal ? { lines: [], reveal: r.reveal } : null;
+    this.receiptsCache.set(m, r);
+    return r;
+  }
+
   argsPreview(args: Record<string, unknown>): string {
     const entries = Object.entries(args ?? {});
     if (!entries.length) return '';
     return entries.map(([k, v]) => `${k}: ${v}`).join(', ');
+  }
+
+  private nearBottom(el: HTMLElement): boolean {
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   }
 
   private focusThread(): void {

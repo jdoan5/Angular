@@ -1,0 +1,41 @@
+@if (receipts().reveal; as r) {
+  <div class="reveal" role="group" aria-label="Round result">
+    <p class="kicker">{{ r.outcome === 'guessed' ? 'You got it' : 'The app was' }}</p>
+    <p class="name">{{ r.name }}</p>
+    <p class="note">{{ r.text }}</p>
+    @if (r.href || canRestart()) {
+      <div class="actions">
+        @if (r.href) {
+          <a class="store" [href]="r.href" target="_blank" rel="noopener">Get it on the App Store <span aria-hidden="true">↗</span></a>
+        }
+        @if (canRestart()) {
+          <button type="button" class="again" (click)="newRound.emit()">New round</button>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (receipts().lines.length) {
+  <!-- Native <details>: a real button to keyboards and screen readers, with
+       its expanded state announced. Collapsed until asked for. -->
+  <details class="sources">
+    <summary>Sources ({{ receipts().lines.length }})</summary>
+    <ul>
+      @for (line of receipts().lines; track line.key) {
+        <li [class.stale]="line.stale">
+          <span class="head">
+            <span class="label">{{ line.label }}</span>
+            @if (line.href) {
+              <!-- &nbsp;: the arrow never wraps onto a line of its own. -->
+              <a [href]="line.href" target="_blank" rel="noopener">{{ line.title }}&nbsp;<span aria-hidden="true">↗</span></a>
+            } @else if (line.title) {
+              <span class="title">{{ line.title }}</span>
+            }
+          </span>
+          <span class="detail">{{ line.detail }}</span>
+        </li>
+      }
+    </ul>
+  </details>
+}

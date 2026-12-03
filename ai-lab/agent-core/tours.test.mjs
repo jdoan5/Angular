@@ -10,13 +10,15 @@ import { join } from 'node:path';
 
 import {
   MODEL, MAX_SHOT_BYTES, MIN_SHOTS, MODEL_TIMEOUT_MS, LIVE_TOURS_PER_HOUR, LIVE_CEILING_MSG, HIDDEN_APPS, isHidden,
-  assertShotUrl, selectShots, tourKey, imageDigest, fetchShot, tourSchema, systemInstruction, buildContents,
-  norm, findQuote, validateTour, generateTour, listTourApps, lookupTour, tourApp, carryForward, readSnapshotFile,
-  _setFetcherForTests, _setCatalogForTests, _setSnapshotForTests, _resetForTests,
+  SHOT_SIZES, assertShotUrl, shotsFor, tourShots, selectShots, tourKey, imageDigest, fetchShot, tourSchema,
+  systemInstruction, buildContents, norm, findQuote, validateTour, generateTour, listTourApps, lookupTour, tourApp,
+  carryForward, readSnapshotFile, _setFetcherForTests, _setCatalogForTests, _setSnapshotForTests, _resetForTests,
 } from './tours.mjs';
-import { catalogApps } from './tools.mjs';
+import { catalogApps, isIPadOnly } from './tools.mjs';
 import tourHandler, { visitorError } from '../api/tour.mjs';
 import { RATE_LIMIT_MSG } from './ratelimit.mjs';
+// The page's frame rule: no Angular in it, so node strips its types.
+import { FRAME_SIZE, IPAD_FRAME, frameDevice } from '../src/app/components/screenshot-tour/frame.ts';
 
 // Read lazily by client.mjs: with these unset, any path that reached the real
 // client would throw NO_KEY instead of calling Gemini.
@@ -744,7 +746,8 @@ test('listTourApps: catalog order, Streak Rings hidden, too few screenshots left
   const apps = await listTourApps();
   assert.deepEqual(apps.map((a) => a.appId), [TOEHOLD, SNAKE]);
   const [toehold, snake] = apps;
-  assert.deepEqual(Object.keys(toehold), ['appId', 'name', 'artwork', 'version', 'tourKey', 'shots', 'hasSnapshot']);
+  assert.deepEqual(Object.keys(toehold), ['appId', 'name', 'artwork', 'version', 'tourKey', 'device', 'shots', 'hasSnapshot']);
+  assert.deepEqual(apps.map((a) => a.device), ['iphone', 'iphone']);
   assert.equal(toehold.hasSnapshot, true);
   assert.equal(snake.hasSnapshot, false);
   assert.equal(toehold.shots.length, 4);
@@ -1203,6 +1206,237 @@ test('carry: an app with no reviewed entry fetches nothing, and an exact entry i
   assert.deepEqual(await carryForward(await tourApp(SNAKE)), { reason: 'no reviewed tour' }, 'filed under the wrong app');
 });
 
+// ------------------------------------------------------- iPad-only apps
+
+// Salon Turns on 2026-12-02: no iPhone in supportedDevices, screenshotUrls
+// [], five iPad screenshots served at 360x480, the tally first in store order.
+const SALON = 6818628510;
+const SALON_SHOTS = ['02-tally', '01-board', '05-settings', '03-log', '04-team'].map((n) => shotUrl('salon', n, '360x480bb.jpg'));
+const ipadSize = (url) => url.replace(/[^/]+$/, '600x800bb.jpg');
+const IPAD_DEVICES = ['iPadAir-iPadAir', 'iPadPro11-iPadPro11'];
+const BOTH_DEVICES = ['iPhone15-iPhone15', 'iPadPro11-iPadPro11'];
+const salonApp = (over = {}) => ({
+  ...appOf(SALON, 'Salon Turns', []), supportedDevices: IPAD_DEVICES, ipadScreenshotUrls: SALON_SHOTS, ...over,
+});
+// Toehold as a universal app: iPhone and iPad devices and screenshots.
+const universal = (over = {}) => ({ ...CATALOG[0], supportedDevices: BOTH_DEVICES, ipadScreenshotUrls: SALON_SHOTS, ...over });
+const IPAD_CATALOG = [universal(), ...CATALOG.slice(1), salonApp()];
+
+test('assertShotUrl rewrites to the device\'s size: 600x1300 for an iPhone, 600x800 for an iPad', () => {
+  assert.deepEqual(SHOT_SIZES, { iphone: '600x1300bb.jpg', ipad: '600x800bb.jpg' });
+  assert.equal(assertShotUrl(SALON_SHOTS[0], 'ipad'), ipadSize(SALON_SHOTS[0]));
+  assert.equal(assertShotUrl(ipadSize(SALON_SHOTS[0]), 'ipad'), ipadSize(SALON_SHOTS[0]), 'idempotent');
+  assert.equal(assertShotUrl(SALON_SHOTS[0]), tourSize(SALON_SHOTS[0]), 'an iPhone by default');
+  assert.equal(assertShotUrl(REAL_SHOT, 'watch'), assertShotUrl(REAL_SHOT), 'an unknown device is an iPhone');
+  for (const [why, url] of REJECTED) assert.throws(() => assertShotUrl(url, 'ipad'), /not an App Store screenshot URL/, why);
+});
+
+test('tourShots: an iPad-only listing is toured on its first 4 iPad screenshots, store order, at 600x800', () => {
+  assert.deepEqual(tourShots(salonApp()), { device: 'ipad', shots: SALON_SHOTS.slice(0, 4).map(ipadSize) });
+  assert.match(selectShots(salonApp())[0], /02-tally\.png\/600x800bb\.jpg$/, 'the store shows the tally first');
+  assert.deepEqual(shotsFor(salonApp(), 'iphone'), []);
+  // Two iPhone screenshots on an iPad-only listing are still too few to tour.
+  assert.equal(tourShots(salonApp({ screenshotUrls: TOEHOLD_SHOTS.slice(0, 2) })).device, 'ipad');
+  // Bad and repeated iPad URLs are skipped, as iPhone ones are.
+  const odd = [SALON_SHOTS[0], 'https://example.org/x.jpg', SALON_SHOTS[0], null, ...SALON_SHOTS.slice(1, 3)];
+  assert.deepEqual(selectShots(salonApp({ ipadScreenshotUrls: odd })), SALON_SHOTS.slice(0, 3).map(ipadSize));
+});
+
+test('tourShots: an iPhone app with iPad screenshots still uses its iPhone ones', () => {
+  const iphone = { device: 'iphone', shots: TOEHOLD_SHOTS.slice(0, 4).map(tourSize) };
+  assert.deepEqual(tourShots(universal()), iphone);
+  assert.deepEqual(tourShots(universal({ supportedDevices: undefined })), iphone, 'no devices listed');
+  assert.deepEqual(selectShots(universal()), selectShots(CATALOG[0]), 'the same shots as without iPad ones');
+  // Three iPhone screenshots tour on iPhone even on a listing that names no iPhone.
+  assert.deepEqual(tourShots(salonApp({ screenshotUrls: TOEHOLD_SHOTS.slice(0, 3) })),
+    { device: 'iphone', shots: TOEHOLD_SHOTS.slice(0, 3).map(tourSize) });
+});
+
+test('tourShots: iPad screenshots need an iPad-only listing with enough of them', () => {
+  // An iPhone app down to two iPhone screenshots has left the tour, iPad
+  // screenshots or not: Catalog Watch reports it as drift.
+  assert.deepEqual(tourShots(universal({ screenshotUrls: TOEHOLD_SHOTS.slice(0, 2) })),
+    { device: 'iphone', shots: TOEHOLD_SHOTS.slice(0, 2).map(tourSize) });
+  // Nothing in the listing says iPad-only.
+  assert.deepEqual(tourShots(salonApp({ supportedDevices: undefined })), { device: 'iphone', shots: [] });
+  assert.deepEqual(tourShots(salonApp({ supportedDevices: [] })), { device: 'iphone', shots: [] });
+  // iPad-only, but two iPad screenshots are too few either way.
+  assert.deepEqual(tourShots(salonApp({ ipadScreenshotUrls: SALON_SHOTS.slice(0, 2) })), { device: 'iphone', shots: [] });
+  assert.deepEqual(tourShots(null), { device: 'iphone', shots: [] });
+});
+
+test('tourKey: every reviewed iPhone tour still hashes from its own shots, whatever iPad screenshots its listing has', () => {
+  const committed = JSON.parse(readFileSync(new URL('./tours.snapshot.json', import.meta.url), 'utf8'));
+  const phone = Object.values(committed).filter((e) => e.tour.device !== 'ipad');
+  assert.ok(phone.length >= 18, `${phone.length} reviewed iPhone tours`);
+  for (const { tour } of phone) {
+    const urls = tour.shots.map((s) => s.url);
+    assert.ok(urls.every((u) => u.endsWith('/600x1300bb.jpg')), `${tour.name}: drawn on iPhone shots`);
+    assert.ok(!('device' in tour), `${tour.name}: an iPhone tour records no device`);
+    // The listing as iTunes serves it, at its own size, with iPad
+    // screenshots and devices alongside, and without.
+    const listing = { screenshotUrls: urls.map((u) => u.replace(/[^/]+$/, '392x696bb.jpg')) };
+    for (const over of [{}, { ipadScreenshotUrls: SALON_SHOTS, supportedDevices: BOTH_DEVICES }]) {
+      assert.deepEqual(tourShots({ ...listing, ...over }), { device: 'iphone', shots: urls }, tour.name);
+      assert.equal(tourKey(tour.appId, tour.version, selectShots({ ...listing, ...over })), tour.tourKey, `${tour.name}: same key`);
+    }
+  }
+});
+
+test('listTourApps: an iPad-only app joins the strip with device ipad and 600x800 shots; iPhone entries are unchanged', async () => {
+  setup({ catalog: IPAD_CATALOG, snapshot: snapshotTour(KEY()) });
+  const apps = await listTourApps();
+  assert.deepEqual(apps.map((a) => [a.appId, a.device]), [[TOEHOLD, 'iphone'], [SNAKE, 'iphone'], [SALON, 'ipad']]);
+  const [toehold, , salon] = apps;
+  assert.equal(toehold.tourKey, KEY(), 'its iPad screenshots leave the key alone');
+  assert.equal(toehold.hasSnapshot, true);
+  assert.deepEqual(salon.shots, SALON_SHOTS.slice(0, 4).map(ipadSize));
+  assert.equal(salon.tourKey, tourKey(SALON, '1.0', SALON_SHOTS.slice(0, 4).map(ipadSize)));
+  assert.notEqual(salon.tourKey, tourKey(SALON, '1.0', SALON_SHOTS.slice(0, 4).map(tourSize)), 'the size is in the key');
+  assert.equal(salon.hasSnapshot, false);
+  assert.deepEqual(await lookupTour(SALON, salon.tourKey), { state: 'miss' }, 'live only until a reviewed tour exists');
+  assert.equal((await tourApp(SALON)).device, 'ipad');
+});
+
+test('validateTour: an iPad\'s status bar ends at 30, an iPhone\'s at 60; box_2d passes through as given', () => {
+  const tabBar = one({ box_2d: [22, 300, 56, 700] });   // Salon Turns' tab bar
+  assert.deepEqual(V([tabBar]).dropped, { count: 1, reasons: { 'status bar': 1 } }, 'an iPhone');
+  assert.deepEqual(validateTour({ callouts: [tabBar] }, { n: 4, description: DESC, device: 'iphone' }).dropped.reasons, { 'status bar': 1 });
+  const ipad = (callouts) => validateTour({ callouts }, { n: 4, description: DESC, device: 'ipad' });
+  assert.deepEqual(ipad([tabBar]).callouts.map((c) => c.box_2d), [[22, 300, 56, 700]], 'kept on an iPad');
+  assert.deepEqual(ipad([one({ box_2d: [0, 20, 25, 300] })]).dropped.reasons, { 'status bar': 1 });
+  // Every other rule, and the boxes kept, are the same for both devices.
+  for (const [reason, over] of DROPS.filter(([r]) => r !== 'status bar')) {
+    assert.deepEqual(ipad([one(over)]).dropped.reasons, { [reason]: 1 }, JSON.stringify(over));
+  }
+  assert.deepEqual(ipad(goodCallouts(4)).callouts, V(goodCallouts(4)).callouts);
+});
+
+test('fetchShot keeps an iPad-size URL at 600x800; any other size is fetched at the iPhone size, as before', async () => {
+  const { fetches } = setup();
+  await fetchShot(ipadSize(SALON_SHOTS[0]));
+  await fetchShot(SALON_SHOTS[0]);
+  await fetchShot(REAL_SHOT);
+  assert.deepEqual(fetches.map((f) => f.url), [ipadSize(SALON_SHOTS[0]), tourSize(SALON_SHOTS[0]), assertShotUrl(REAL_SHOT)]);
+});
+
+test('generateTour: an iPad-only app is read as an iPad app on its 600x800 screenshots, and its tour says so', async () => {
+  const { fetches } = setup({ catalog: IPAD_CATALOG });
+  const ai = fakeAI([reply({ callouts: goodCallouts(4) })]);
+  const { error, of, result } = await run({ appId: SALON }, ai);
+  assert.equal(error, null);
+  assert.deepEqual(fetches.map((f) => f.url), SALON_SHOTS.slice(0, 4).map(ipadSize), 'store order, at the iPad size');
+  const { systemInstruction: prompt } = ai.requests[0].config;
+  assert.equal(prompt, systemInstruction('Salon Turns', 4, 'ipad'));
+  assert.match(prompt, /^You build a guided tour of the iPad app "Salon Turns" from its App Store listing\./);
+  assert.match(systemInstruction('Toehold: Sudoku Explained', 4), /^You build a guided tour of the iPhone app /);
+  assert.equal(systemInstruction('Toehold: Sudoku Explained', 4, 'iphone'), systemInstruction('Toehold: Sudoku Explained', 4));
+  assert.equal(of('tool-end')[0].summary, '4 iPad screenshots · 8 KB');
+
+  const { tour } = result;
+  assert.deepEqual(Object.keys(tour), ['appId', 'name', 'version', 'tourKey', 'device', 'shots', 'shotDigests', 'callouts', 'dropped']);
+  assert.equal(tour.device, 'ipad');
+  assert.equal(tour.tourKey, (await tourApp(SALON)).tourKey);
+  assert.deepEqual(tour.shots, SALON_SHOTS.slice(0, 4).map((u) => ({ url: ipadSize(u) })));
+  // box_2d means what it always did: 0-1000 of that screenshot, as given.
+  assert.deepEqual(tour.callouts.map((c) => [c.shot, c.box_2d]), V(goodCallouts(4)).callouts.map((c) => [c.shot, c.box_2d]));
+  assert.deepEqual((await lookupTour(SALON, tour.tourKey)).tour.device, 'ipad', 'the cached copy too');
+});
+
+/** A reviewed Salon Turns tour on the given (600x800) shots. */
+const salonSnapshot = (version, shots) => ({
+  [SALON]: {
+    tour: {
+      appId: SALON, name: 'Salon Turns', version, tourKey: tourKey(SALON, version, shots), device: 'ipad',
+      shots: shots.map((url) => ({ url })), callouts: V(goodCallouts(4)).callouts, dropped: { count: 1, reasons: { 'removed in review': 1 } },
+    },
+    receipt: { model: 'gemini-3.5-flash', ms: 8100, promptTokenCount: 5100, imageTokens: 4300, candidatesTokenCount: 800, thoughtsTokenCount: 300, attempts: 1, mediaResolution: 'MEDIA_RESOLUTION_HIGH' },
+  },
+});
+const SALON_V1 = SALON_SHOTS.slice(0, 4).map(ipadSize);
+
+test('snapshot: a reviewed iPad tour is served for its key with no model call or fetch', async () => {
+  const { fetches } = setup({ catalog: IPAD_CATALOG, snapshot: salonSnapshot('1.0', SALON_V1) });
+  const salon = (await listTourApps()).find((a) => a.appId === SALON);
+  assert.equal(salon.hasSnapshot, true);
+  const hit = await lookupTour(SALON, salon.tourKey);
+  assert.equal(hit.source, 'snapshot');
+  assert.equal(hit.tour.device, 'ipad');
+  assert.equal(fetches.length, 0);
+});
+
+test('carry: a reviewed iPad tour carries over a release with the same pictures, at the iPad size', async () => {
+  const released2 = SALON_SHOTS.map((u) => u.replace('/salon-', '/salon2-'));
+  setup({ catalog: [...CATALOG, salonApp({ version: '1.1', ipadScreenshotUrls: released2 })], snapshot: salonSnapshot('1.0', SALON_V1) });
+  const fetches = [];
+  _setFetcherForTests(async (url) => { fetches.push(url); return jpegResponse(realJpeg({ token: url.includes('/salon2-') ? 'N'.repeat(26) : 'O'.repeat(26) })); });
+  const app = await tourApp(SALON);
+  const { entry, reason } = await carryForward(app);
+  assert.equal(reason, undefined);
+  assert.deepEqual(Object.keys(entry.tour), ['appId', 'name', 'version', 'tourKey', 'device', 'shots', 'shotDigests', 'callouts', 'dropped']);
+  assert.equal(entry.tour.device, 'ipad');
+  assert.equal(entry.tour.tourKey, app.tourKey);
+  assert.deepEqual(entry.tour.shots, released2.slice(0, 4).map((u) => ({ url: ipadSize(u) })));
+  assert.deepEqual(entry.tour.callouts, salonSnapshot('1.0', SALON_V1)[SALON].tour.callouts, 'the reviewed pins, unchanged');
+  assert.equal(entry.receipt.carriedFrom.version, '1.0');
+  assert.ok(fetches.length === 8 && fetches.every((u) => u.endsWith('/600x800bb.jpg')), 'old and new, both at 600x800');
+});
+
+test('carry: pins never move between iPhone and iPad screenshots, decided before any fetch', async () => {
+  // Salon Turns ships for iPhone: four iPhone screenshots now.
+  const shipped = salonApp({ version: '1.1', supportedDevices: BOTH_DEVICES, screenshotUrls: TOEHOLD_SHOTS.slice(0, 4) });
+  const { fetches } = setup({ catalog: [...CATALOG, shipped], snapshot: salonSnapshot('1.0', SALON_V1) });
+  const app = await tourApp(SALON);
+  assert.equal(app.device, 'iphone');
+  assert.deepEqual(await carryForward(app), { reason: 'iPad screenshots then, iPhone now' });
+  assert.deepEqual(await lookupTour(SALON, app.tourKey), { state: 'miss' });
+
+  // And back: a reviewed iPhone tour whose app became iPad-only.
+  const ipadOnly = salonApp({ trackId: TOEHOLD, trackName: 'Toehold: Sudoku Explained', version: '1.1' });
+  const back = setup({ catalog: [ipadOnly], snapshot: snapshotTour(KEY()) });
+  assert.deepEqual(await carryForward(await tourApp(TOEHOLD)), { reason: 'iPhone screenshots then, iPad now' });
+  assert.equal(fetches.length + back.fetches.length, 0);
+});
+
+// ------------------------------------------------------------ the page's frame
+
+test('the page frames an iPad tour 3:4 and every other as a phone, at the sizes the server fetches', async () => {
+  assert.deepEqual(Object.keys(FRAME_SIZE).sort(), Object.keys(SHOT_SIZES).sort());
+  for (const [device, { width, height }] of Object.entries(FRAME_SIZE)) {
+    assert.equal(`${width}x${height}bb.jpg`, SHOT_SIZES[device], device);
+  }
+  assert.equal(FRAME_SIZE.ipad.height / FRAME_SIZE.ipad.width, 4 / 3, 'portrait 3:4');
+
+  setup({ catalog: IPAD_CATALOG });
+  assert.deepEqual((await listTourApps()).map((a) => frameDevice(null, a)), ['iphone', 'iphone', 'ipad']);
+  const live = await run({ appId: SALON }, fakeAI([reply({ callouts: goodCallouts(4) })]));
+  assert.equal(frameDevice(live.result.tour, { device: 'ipad' }), 'ipad');
+  assert.equal(frameDevice(live.result.tour, {}), 'ipad', 'a drawn tour\'s own device wins over an old strip');
+  assert.equal(frameDevice(snapshotTour(KEY())[TOEHOLD].tour, { device: 'iphone' }), 'iphone', 'an iPhone tour records none');
+  assert.equal(frameDevice(null, {}), 'iphone', 'a strip cached before iPad tours');
+  assert.equal(frameDevice(null, null), 'iphone');
+  assert.equal(frameDevice(null, { device: 'watch' }), 'iphone');
+
+  // Wider than a phone frame, squarer corners, the picture 5px inside them.
+  assert.deepEqual(IPAD_FRAME, { flex: '0 0 min(88%, 300px)', radius: 14, imageRadius: 9 });
+
+  // The component reads that rule: every frame gets the class and the iPad
+  // geometry only on an iPad, and each img the device's width and height.
+  const dir = new URL('../src/app/components/screenshot-tour/', import.meta.url);
+  const read = (name) => readFileSync(new URL(name, dir), 'utf8');
+  const ts = read('screenshot-tour.ts');
+  assert.match(ts, /readonly device = computed\(\(\) => frameDevice\(this\.tour\(\), this\.selected\(\)\)\);/);
+  assert.match(ts, /readonly ipad = computed\(\(\) => this\.device\(\) === 'ipad'\);/);
+  assert.match(ts, /readonly frame = computed\(\(\) => FRAME_SIZE\[this\.device\(\)\]\);/);
+  const html = read('screenshot-tour.html');
+  const figure = /<figure\s+class="frame"\s+([^>]*)>/.exec(html)?.[1] ?? '';
+  assert.match(figure, /\[class\.ipad\]="ipad\(\)"/);
+  assert.match(figure, /\[style\.flex\]="ipad\(\) \? ipadFrame\.flex : null"/);
+  assert.match(figure, /\[style\.border-radius\.px\]="ipad\(\) \? ipadFrame\.radius : null"/);
+  assert.match(html, /\[attr\.width\]="frame\(\)\.width"\s+\[attr\.height\]="frame\(\)\.height"\s+\[style\.border-radius\.px\]="ipad\(\) \? ipadFrame\.imageRadius : null"/);
+  assert.doesNotMatch(html, /\bheight="1300"/, 'no fixed phone shape left on the img');
+});
+
 // ------------------------------------------------- live checks (no Gemini key)
 
 test('live: every visible app yields 3-4 valid shots in store order, and Streak Rings is hidden', async () => {
@@ -1213,23 +1447,23 @@ test('live: every visible app yields 3-4 valid shots in store order, and Streak 
 
   const apps = await listTourApps();
   const ios = raw.filter((r) => !isHidden(r.trackId) && (r.kind === undefined || r.kind === 'software'));
-  // The tour frames phones, so it counts iPhone screenshots only. An
-  // iPad-only listing has none (Salon Turns, 2026-11-17: screenshotUrls [],
-  // 5 ipadScreenshotUrls, no iPhone in supportedDevices).
-  const phone = ios.filter((r) => (r.screenshotUrls?.length ?? 0) >= MIN_SHOTS);
-  assert.deepEqual(apps.map((a) => a.appId), phone.map((r) => r.trackId),
-    `every iOS app with ${MIN_SHOTS}+ iPhone screenshots but the hidden one is in the tour, in catalog order`);
-  for (const r of ios.filter((x) => !phone.includes(x))) {
-    assert.equal(r.screenshotUrls?.length ?? 0, 0, `${r.trackName} has a few iPhone screenshots: tour it or say why not`);
-    assert.ok((r.ipadScreenshotUrls?.length ?? 0) > 0, `${r.trackName}: left out, and not an iPad app either`);
-    assert.ok(!(r.supportedDevices ?? []).some((d) => d.startsWith('iPhone')), `${r.trackName}: left out, but runs on iPhone`);
-  }
+  // iPhone screenshots, or iPad ones for an iPad-only listing (Salon Turns,
+  // 2026-12-02: screenshotUrls [], 5 ipadScreenshotUrls, no iPhone in
+  // supportedDevices).
+  const onIPad = (r) => isIPadOnly(r.supportedDevices) && (r.screenshotUrls?.length ?? 0) < MIN_SHOTS;
+  const usable = (r) => ((onIPad(r) ? r.ipadScreenshotUrls : r.screenshotUrls)?.length ?? 0) >= MIN_SHOTS;
+  assert.deepEqual(ios.filter((r) => !usable(r)).map((r) => r.trackName), [],
+    `every iOS app has ${MIN_SHOTS}+ screenshots to tour: tour it or say why not (HIDDEN_APPS)`);
+  assert.deepEqual(apps.map((a) => a.appId), ios.map((r) => r.trackId),
+    'every iOS app but the hidden one is in the tour, in catalog order');
   assert.ok(!apps.some((a) => raw.find((r) => r.trackId === a.appId)?.kind === 'mac-software'), 'no Mac-only listing in the tour');
   assert.ok(!apps.some((a) => a.appId === STREAK));
   for (const app of apps) {
     const r = raw.find((x) => x.trackId === app.appId);
     assert.ok(app.shots.length >= 3 && app.shots.length <= 4, `${app.name}: ${app.shots.length} shots`);
-    assert.deepEqual(app.shots, r.screenshotUrls.slice(0, 4).map(assertShotUrl), `${app.name}: store order`);
+    assert.equal(app.device, onIPad(r) ? 'ipad' : 'iphone', `${app.name}: device`);
+    const listed = app.device === 'ipad' ? r.ipadScreenshotUrls : r.screenshotUrls;
+    assert.deepEqual(app.shots, listed.slice(0, 4).map((u) => assertShotUrl(u, app.device)), `${app.name}: store order`);
     assert.match(app.tourKey, new RegExp(`^${app.appId}:[^:]+:[0-9a-f]{12}$`));
     assert.ok(app.artwork, `${app.name}: artwork passes the URL check`);
     assert.equal(typeof app.hasSnapshot, 'boolean');
@@ -1237,10 +1471,28 @@ test('live: every visible app yields 3-4 valid shots in store order, and Streak 
   assert.deepEqual(await lookupTour(STREAK, 'x'), { state: 'not-in-tour' });
 });
 
-test('live: a rewritten screenshot is a real JPEG under 400 KB', async () => {
+/** A JPEG's [width, height] from its first SOF segment, or null. */
+function jpegSize(b) {
+  for (let i = 2; i + 9 <= b.length && b[i] === 0xff;) {
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+test('live: a rewritten screenshot is a real JPEG under 400 KB, a phone or a 3:4 portrait iPad', async () => {
   _resetForTests();
-  const [app] = await listTourApps();
-  const bytes = await fetchShot(app.shots[0]);
-  assert.ok(bytes.length > 10_000 && bytes.length < MAX_SHOT_BYTES, `${bytes.length} bytes`);
-  assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+  const apps = await listTourApps();
+  // The first app, and the first iPad-only one when the catalog has one.
+  for (const app of [apps[0], apps.find((a) => a.device === 'ipad')].filter(Boolean)) {
+    const bytes = await fetchShot(app.shots[0]);
+    assert.ok(bytes.length > 10_000 && bytes.length < MAX_SHOT_BYTES, `${app.name}: ${bytes.length} bytes`);
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+    const [w, h] = jpegSize(bytes) ?? [];
+    // Apple fits the picture inside the requested box (598x1300, 600x800).
+    const [bw, bh] = SHOT_SIZES[app.device].match(/^(\d+)x(\d+)/).slice(1).map(Number);
+    assert.ok(w <= bw && h <= bh && (w === bw || h === bh), `${app.name}: ${w}x${h} in ${bw}x${bh}`);
+    if (app.device === 'ipad') assert.ok(Math.abs(h / w - 4 / 3) < 0.02, `${app.name}: ${w}x${h} is 3:4 portrait`);
+  }
 });

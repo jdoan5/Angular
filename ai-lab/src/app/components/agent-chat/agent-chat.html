@@ -22,6 +22,11 @@
       <div class="empty">
         <h2>{{ heading() }}</h2>
         <p>{{ description() }}</p>
+        <!-- The Analyst's data date, before any question is spent. The age is
+             spelled out; the stale colour only draws the eye. -->
+        @if (radarChip(); as chip) {
+          <p class="data-date" [class.stale]="chip.stale">{{ chip.text }}</p>
+        }
         <div class="starters">
           @for (s of starters(); track s) {
             <button type="button" class="starter" (click)="send(s)">{{ s }}</button>
@@ -64,7 +69,23 @@
                Links are real <a> elements bound by [href], never innerHTML. -->
           <div class="text">@for (seg of segments(m); track $index) {@if (seg.href) {<a [href]="seg.href" target="_blank" rel="noopener">{{ seg.text }}</a>} @else {<span>{{ seg.text }}</span>}}@if (m.pending) {<span class="caret" aria-hidden="true"></span>}</div>
         }
-        @if (m.error && m.role === 'model' && $last && !state.busy()) {
+        <!-- Only once the answer is complete: sources under it, or the app's
+             card when a Guess round ends. Retry gives way to New round then,
+             since the round it would re-ask is over. Deferred: nothing on the
+             landing stage shows receipts before an answer, and inline they
+             added 2.8 kB to the first load. -->
+        @let r = receipts(m);
+        @if (r) {
+          @defer (on immediate) {
+            <app-answer-receipts
+              [receipts]="r"
+              [canRestart]="$last && !state.busy()"
+              (newRound)="newRound()"
+              (rendered)="receiptsRendered()"
+            />
+          }
+        }
+        @if (m.error && m.role === 'model' && $last && !state.busy() && !r?.reveal) {
           <button type="button" class="retry" (click)="retry()">Retry</button>
         }
       </div>

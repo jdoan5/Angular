@@ -21,6 +21,9 @@ interface LabStage {
   kind: 'chat' | 'mission' | 'tour' | 'traps';
   description: string;
   starters: string[];
+  /** Chat stages on Review Radar data: show the snapshot's date and age in
+   *  the empty state (GET /api/agent?radar=1). */
+  radarDate?: boolean;
   /** Optional gate for a stage that must stay out of sight (no card at all,
    *  not "Launching soon") until its data is ready. Called once at startup;
    *  the card appears when it resolves true, and a ?stage= link that asked
@@ -89,8 +92,9 @@ export class App implements AfterViewInit {
       blurb: 'The habit-app market my Streak Rings competes in, from my own lakehouse',
       live: true,
       kind: 'chat',
+      radarDate: true,
       // No "daily": the export stalls whenever the Databricks workspace
-      // sleeps. The trace shows the snapshot's as-of date instead.
+      // sleeps. The empty state and the trace show the snapshot's date.
       description:
         "John's apps are too new to have reviews worth analyzing, so this agent studies the market his Apple Watch habit tracker Streak Rings competes in. It reads the gold snapshot of Review Radar, his Databricks lakehouse of App Store reviews for five habit apps, plus their live written reviews. The tools do the math and the agent cites its sources; watch every tool call stream in live.",
       // Each starter maps to data that exists today: version drops come from

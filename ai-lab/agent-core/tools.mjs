@@ -270,7 +270,9 @@ export function getDeveloperProfile() {
   return {
     name: 'John Doan',
     role: 'Independent app developer',
-    portfolio: 'https://jdoan5.github.io',
+    // jdoan5.github.io answers 301 to this since the portfolio moved
+    // (checked 2026-12-02); the Concierge should hand out the real address.
+    portfolio: 'https://johnvdoan.com',
     appStoreDeveloperPage: 'https://apps.apple.com/us/developer/john-doan/id6771974020',
     supportEmail: 'john@johnvdoan.com',
     iosStack: 'SwiftUI, SwiftData (some apps add CloudKit sync, Swift Charts, WatchKit)',

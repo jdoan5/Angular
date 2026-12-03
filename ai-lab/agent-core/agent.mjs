@@ -100,7 +100,10 @@ async function executeTool(agent, name, args, context) {
 /**
  * Run one agent turn, streaming progress through `emit(event)`:
  *   {type:'tool-start', tool, args}     a tool call is about to run
- *   {type:'tool-end',   tool, summary}  it finished (one line for the trace)
+ *   {type:'tool-end',   tool, summary, sources?}
+ *                                       it finished: one line for the trace, plus
+ *                                       what the result stands on for the Sources
+ *                                       drawer (see sourcesOf; absent when none)
  *   {type:'delta',      text}           a chunk of the answer text
  *   {type:'draft-discard'}              discard deltas streamed so far this turn
  *                                       (the round turned out to be a tool round)
@@ -197,6 +200,9 @@ export async function runAgentStream(agentId, history, message, emit, signal, co
   let callsLeft = MAX_CALLS_PER_TURN;
   let retriedBrokenCall = false;
   const wasOver = context?.state?.over === true;
+  // App names seen in this turn's results, by id: get_app_reviews returns
+  // only an id, and its source should name the app the visitor asked about.
+  const appNames = new Map();
 
   // Stopping on the turn's budget is not an answer, so a Guess round is not
   // charged a question for it (finish() would seal asked+1). The exception is
@@ -272,10 +278,13 @@ export async function runAgentStream(agentId, history, message, emit, signal, co
       if (signal?.aborted) return;
       send({ type: 'tool-start', tool: call.name, args: call.args ?? {} });
       let result, summary;
+      let sources = [];
       if (callsLeft > 0) {
         callsLeft--;
         result = await executeTool(agent, call.name, call.args, context);
         summary = summarize(call.name, result);
+        noteAppNames(call.name, result, appNames);
+        sources = sourcesOf(call.name, call.args, result, { appNames });
       } else {
         // Over budget: every functionCall still needs its functionResponse,
         // but the tool does not run, and the trace says so rather than
@@ -283,7 +292,7 @@ export async function runAgentStream(agentId, history, message, emit, signal, co
         result = { error: CALL_BUDGET_ERROR };
         summary = `skipped: ${CALL_BUDGET_ERROR}`;
       }
-      send({ type: 'tool-end', tool: call.name, summary });
+      send({ type: 'tool-end', tool: call.name, summary, ...(sources.length ? { sources } : {}) });
       responseParts.push({
         functionResponse: {
           // Echo the call id when the API populates one (parallel-call contract).
@@ -373,5 +382,189 @@ function summarize(name, result) {
       return `revealed — ${result.appName}`;
     default:
       return 'done';
+  }
+}
+
+// ------------------------------------------------------------------ sources
+//
+// What each answer stands on, for the Sources drawer under it. Built only
+// from tool results the server already holds (no extra calls), and only from
+// fields picked here one by one, never a spread of the result: review text,
+// titles and author names can never reach it, a link survives only as an App
+// Store page, and the model's args are never echoed back.
+
+// An App Store app or developer page, the same rule as the client's
+// links.ts: the drawer renders it as a link, so it is checked on both sides.
+const STORE_PAGE = /^\/(?:[a-z]{2}\/)?(?:app|developer)\/(?:[^/]+\/)?id\d+\/?$/i;
+
+/** A store URL as a clean link, or null: https://apps.apple.com/ exactly
+ *  (no look-alike host, credentials or port, nothing a parser could fold
+ *  into one), an app or developer page, with Apple's ?uo=4 and any fragment
+ *  dropped. */
+function storeUrl(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('https://apps.apple.com/')) return null;
+  // Whitespace, controls and backslashes are folded by the URL parser, so a
+  // string carrying any of them is not the URL it looks like.
+  if (/[\s\u0000-\u001f\u007f\\]/.test(raw)) return null;
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'apps.apple.com' || url.username || url.password || url.port) return null;
+  return STORE_PAGE.test(url.pathname) ? `https://apps.apple.com${url.pathname}` : null;
+}
+
+const finite = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const safeId = (x) => (Number.isSafeInteger(x) ? x : null);
+// A review's date as its UTC day, as the snapshot and radar.mjs date them.
+const utcDay = (label) => {
+  const ms = typeof label === 'string' ? Date.parse(label) : NaN;
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString().slice(0, 10);
+};
+// Plain dotted numbers only, for a feed's range and the app card alike: the
+// store requires them of a listing's version, so anything else is not one
+// and is never passed through.
+const VERSION = /^\d{1,6}(?:\.\d{1,6}){0,4}$/;
+const versionOf = (v) => (typeof v === 'string' && VERSION.test(v) ? v : null);
+// An app's name is the one listing string a source carries, and only from
+// John's own catalog or the sealed round. The store caps names at 30
+// characters; the bound is for anything that is not a real listing.
+const NAME_CHARS = 100;
+const nameOf = (x) => {
+  if (typeof x !== 'string') return '';
+  const chars = [...x];
+  return chars.length > NAME_CHARS ? `${chars.slice(0, NAME_CHARS - 1).join('')}…` : x;
+};
+const byVersion = (a, b) => {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+};
+
+/** Counts, a version range and a date range over the reviews the model
+ *  read. The reviews themselves stay out: their text, titles (and authors,
+ *  which the tools already drop) are strangers' words, and the snapshot's
+ *  "aggregates only" promise covers the drawer too. */
+function feedSource(reviews, versionKey, fields) {
+  const list = Array.isArray(reviews) ? reviews : [];
+  const byStars = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const versions = [];
+  const dates = [];
+  for (const r of list) {
+    const stars = Number(r?.rating);
+    if (Number.isInteger(stars) && stars >= 1 && stars <= 5) byStars[stars]++;
+    const v = versionOf(r?.[versionKey]);
+    if (v) versions.push(v);
+    const d = utcDay(r?.date);
+    if (d) dates.push(d);
+  }
+  versions.sort(byVersion);
+  dates.sort();
+  return {
+    kind: 'feed',
+    ...fields,
+    count: list.length,
+    byStars,
+    ...(versions.length ? { versions: [versions[0], versions.at(-1)] } : {}),
+    ...(dates.length ? { dates: [dates[0], dates.at(-1)] } : {}),
+  };
+}
+
+const SORTS = new Set(['mostRecent', 'mostHelpful']);
+const sortOf = (r) => (SORTS.has(r.sort) ? { sort: r.sort } : {});
+const pageOf = (r) => (Number.isInteger(r.page) ? { page: r.page } : {});
+
+/** The round's answer, once a tool has ended the round. */
+const revealSource = (r, outcome) => ({
+  kind: 'reveal',
+  appId: safeId(r.appId),
+  name: nameOf(r.appName),
+  url: storeUrl(r.appUrl),
+  questionsUsed: Number.isInteger(r.questionsUsed) ? r.questionsUsed : null,
+  outcome,
+});
+
+/** Remember the names this turn's results gave each app id. */
+function noteAppNames(name, result, names) {
+  if (!result || result.error) return;
+  const note = (a) => { if (safeId(a?.appId) !== null && typeof a.name === 'string') names.set(a.appId, a.name); };
+  if (name === 'list_my_apps' && Array.isArray(result.apps)) result.apps.forEach(note);
+  if (name === 'get_app_details') note(result);
+}
+
+/**
+ * The sources behind one tool result, for the tool-end event. Pure: the same
+ * result always gives the same sources, and an error, a skipped call or a
+ * tool with nothing to cite gives []. Kinds:
+ *   {kind:'app', appId, name, version, rating|null, ratingCount, url|null}     get_app_details
+ *   {kind:'catalog', count}                                                    list_my_apps
+ *   {kind:'radar', as_of, age_days, stale, fetch_error?: true}                 the snapshot tools
+ *   {kind:'feed', app, appId, sort, page, max_rating?, count,
+ *    byStars:{1..5:n}, versions?:[min,max], dates?:[oldest,newest]}            the review feeds
+ *   {kind:'reveal', appId, name, url|null, questionsUsed, outcome}             check_guess (right), give_up
+ * A wrong guess gets nothing: the trace is on screen mid-round, so nothing
+ * about the secret app may show until a tool has ended the round.
+ *
+ * @param {string} name the tool
+ * @param {object} _args the model's arguments: never echoed, the result is
+ *        what was actually fetched
+ * @param {object} result what the tool returned
+ * @param {{appNames?: Map<number, string>}} [seen] names this turn's results
+ *        gave app ids, for get_app_reviews (which returns only the id)
+ */
+export function sourcesOf(name, _args, result, { appNames } = {}) {
+  if (!result || typeof result !== 'object' || result.error) return [];
+  switch (name) {
+    case 'list_my_apps':
+      return Number.isInteger(result.count) ? [{ kind: 'catalog', count: result.count }] : [];
+    case 'get_app_details': {
+      const rating = finite(result.averageRating);
+      return [{
+        kind: 'app',
+        appId: safeId(result.appId),
+        name: nameOf(result.name),
+        version: versionOf(result.version),
+        rating: rating === null ? null : Math.round(rating * 100) / 100,
+        ratingCount: finite(result.ratingCount) ?? 0,
+        url: storeUrl(result.url),
+      }];
+    }
+    case 'get_market_overview':
+    case 'get_version_ratings':
+    case 'get_rating_trend':
+      // radar.mjs's sourceOf, as it was spread into the result.
+      if (typeof result.as_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(result.as_of) || !Number.isInteger(result.age_days)) return [];
+      return [{
+        kind: 'radar',
+        as_of: result.as_of,
+        age_days: result.age_days,
+        stale: result.stale === true,
+        ...(result.fetch_error === true ? { fetch_error: true } : {}),
+      }];
+    case 'get_competitor_reviews': {
+      if (typeof result.app !== 'string' || !Object.hasOwn(TRACKED, result.app)) return [];
+      const { short, appId } = TRACKED[result.app];
+      const maxRating = Number.isInteger(result.max_rating) && result.max_rating < 5 ? { max_rating: result.max_rating } : {};
+      return [feedSource(result.reviews, 'version', { app: short, appId, ...sortOf(result), ...pageOf(result), ...maxRating })];
+    }
+    case 'get_app_reviews': {
+      const appId = safeId(result.appId);
+      if (appId === null) return [];
+      const named = appNames?.get(appId);
+      const app = typeof named === 'string' ? nameOf(named) : null;
+      return [feedSource(result.reviews, 'appVersion', { app, appId, ...sortOf(result), ...pageOf(result) })];
+    }
+    case 'check_guess':
+      return result.correct === true ? [revealSource(result, 'guessed')] : [];
+    case 'give_up':
+      return result.revealed === true ? [revealSource(result, 'gave_up')] : [];
+    default:
+      return [];
   }
 }

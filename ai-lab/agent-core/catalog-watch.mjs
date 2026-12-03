@@ -23,7 +23,7 @@ import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { catalogApps, getDeveloperProfile, getJSON, isIPadOnly, DEVELOPER_ID } from './tools.mjs';
 import {
-  listTourApps, tourApp, carryForward, readSnapshotFile, selectShots, HIDDEN_APPS, isHidden, MIN_SHOTS,
+  listTourApps, tourApp, carryForward, readSnapshotFile, shotsFor, HIDDEN_APPS, isHidden, MIN_SHOTS,
 } from './tours.mjs';
 import { titleNameWords, NAME_WORDS } from './game.mjs';
 import { loadSnapshot, sourceOf } from './radar.mjs';
@@ -179,16 +179,12 @@ export function checkPlatform(apps, notes) {
 // ---------------------------------------------------------------- (d) tours
 
 /** Why tourEntries() in tours.mjs leaves a listed app out, or null when no
- *  known rule explains it. iPad-only needs the devices to say so as well as
- *  the screenshots: an iPhone app that drops below MIN_SHOTS iPhone
- *  screenshots has quietly left the tour, which is drift. */
+ *  known rule explains it. iPad-only is no longer one: an iPad-only app is
+ *  toured on its iPad screenshots (tourShots), so it needs a reviewed tour
+ *  like any other, and one that drops out has left the tour, which is drift. */
 export function exclusionReason(a) {
   if (isHidden(a.trackId)) return `hidden (HIDDEN_APPS: ${HIDDEN_APPS[a.trackId]})`;
   if (a.kind !== undefined && a.kind !== 'software') return `kind '${token(a.kind)}', not an iOS app`;
-  if (isIPadOnly(a.supportedDevices) && selectShots(a).length < MIN_SHOTS
-    && selectShots({ screenshotUrls: a.ipadScreenshotUrls }).length >= MIN_SHOTS) {
-    return 'iPad-only listing (too few iPhone screenshots for the phone frame)';
-  }
   return null;
 }
 
@@ -220,11 +216,13 @@ export function checkTours(apps, tour, verdicts, starters) {
       out.push(finding('tours', appRef(a), `left out of the Screenshot Tour: ${why}`, 'nothing to do while the listing stays this way', 'info'));
       continue;
     }
-    // The likeliest cause, when the listing shows it.
-    const n = selectShots(a).length;
+    // The likeliest cause, when the listing shows it: too few screenshots
+    // for the device it would be toured on.
+    const ipad = isIPadOnly(a.supportedDevices);
+    const n = shotsFor(a, ipad ? 'ipad' : 'iphone').length;
     out.push(finding('tours', appRef(a),
-      `left out of the Screenshot Tour for no known reason${n < MIN_SHOTS ? ` (${n} usable iPhone screenshot${n === 1 ? '' : 's'}, the tour needs ${MIN_SHOTS})` : ''}`,
-      'compare its listing with tourEntries() in `agent-core/tours.mjs` (an iOS app with 3+ iPhone screenshots and a description); if it should stay out, add it to HIDDEN_APPS there with the reason'));
+      `left out of the Screenshot Tour for no known reason${n < MIN_SHOTS ? ` (${n} usable ${ipad ? 'iPad' : 'iPhone'} screenshot${n === 1 ? '' : 's'}, the tour needs ${MIN_SHOTS})` : ''}`,
+      'compare its listing with tourEntries() in `agent-core/tours.mjs` (an iOS app with a description and 3+ iPhone screenshots, or 3+ iPad ones when it is iPad-only); if it should stay out, add it to HIDDEN_APPS there with the reason'));
   }
   for (const t of tour) {
     if (t.hasSnapshot) continue;

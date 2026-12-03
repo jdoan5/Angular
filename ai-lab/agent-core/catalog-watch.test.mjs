@@ -252,13 +252,14 @@ const salon = (extra = {}) => listing(SALON, 'Salon Turns', {
   ...extra,
 });
 
-test('an iPad-only listing: fine when its note says iPad-only, drift when it does not; out of the tour as a known reason', async () => {
+test('an iPad-only listing: fine when its note says iPad-only, drift when it does not; toured like any other app', async () => {
   const apps = [...BASE, salon()];
   const says = await watch({ apps, notes: [...NOTES, noteOf(apps[4], 'An iPad-only front-desk tool for salons')] });
   assert.deepEqual(about(says, 'platform'), []);
-  const [out] = about(says, 'tours', SALON);
-  assert.equal(out.severity, 'info');
-  assert.match(out.item, /iPad-only listing \(too few iPhone screenshots/);
+  // Toured on its iPad screenshots, and its reviewed tour is current.
+  assert.deepEqual(about(says, 'tours', SALON), []);
+  assert.equal(says.status, 'clean');
+  assert.deepEqual([says.summary.tour, says.summary.reviewedTours], [4, 4]);
 
   const silent = await watch({ apps, notes: [...NOTES, noteOf(apps[4], 'A front-desk tool for salons')] });
   const [p] = about(silent, 'platform', SALON);
@@ -312,6 +313,26 @@ test('an app left out of the tour for no known reason is drift; kind and HIDDEN_
   const [known] = about(r, 'tours', GONE);
   assert.equal(known.severity, 'info');
   assert.match(known.item, /kind 'mac-software'/);
+});
+
+test('iPad-only is no known exclusion: without a reviewed tour it needs a live --only run, like any new app', async () => {
+  // Salon Turns until John's live run: in the strip, with no reviewed tour.
+  const apps = [...BASE, salon()];
+  const snapshot = Object.fromEntries(BASE.map((a) => [a.trackId, reviewedTour(a)]));
+  const r = await watch({ apps, snapshot, notes: [...NOTES, noteOf(apps[4], 'An iPad-only salon tool')], stamps: stampsOf(apps) });
+  const [item] = about(r, 'tours', SALON);
+  assert.equal(item.severity, 'drift');
+  assert.equal(item.item, 'no reviewed tour yet (v1.0)');
+  assert.match(item.fix, new RegExp(`node scripts/tour-snapshot\\.mjs --only=${SALON}`));
+  assert.equal(r.status, 'drift');
+  assert.doesNotMatch(JSON.stringify(r.findings), /iPad-only listing \(too few/);
+
+  // iPad-only with too few iPad screenshots has left the tour: drift, with the iPad count.
+  const two = [...BASE, salon({ ipadScreenshotUrls: shots(`${SALON}p`, 2) })];
+  const [out] = about(await watch({ apps: two, notes: [...NOTES, noteOf(two[4], 'An iPad-only salon tool')], stamps: stampsOf(two) }), 'tours', SALON);
+  assert.equal(out.severity, 'drift');
+  assert.equal(out.item, 'left out of the Screenshot Tour for no known reason (2 usable iPad screenshots, the tour needs 3)');
+  assert.match(out.fix, /3\+ iPad ones when it is iPad-only/);
 });
 
 test('an iPhone app down to too few iPhone screenshots has left the tour: drift, never "iPad-only"', async () => {

@@ -517,6 +517,64 @@ test('trace: an old snapshot shows its age and its windows by date, never "last 
   }
 });
 
+test('sources: snapshot tools cite its date and age; a live feed cites counts, never a reviewer\'s words', async () => {
+  // 25 days after the export, as in the test above.
+  _setClockForTests(() => Date.parse(fixture().generated_at) + 25 * 86_400_000 + 3_600_000);
+  _setFetcherForTests(async () => fixture());
+  _setLookupForTests(async () => ({ results: [] }));
+  _resetCacheForTests();
+  const page2 = { feed: { entry: [
+    entry(1, 'It crashed when my therapist called', { title: 'Crash', version: '1.14.4', updated: '2026-09-17T18:38:35-07:00' }),
+    entry(5, 'Love it', { title: 'Great', version: '1.14.10' }),
+    entry(2, 'Lost my streak after the update', { title: 'Meh', version: '1.9.0', updated: '2026-08-01T10:00:00-07:00' }),
+  ] } };
+  const stub = stubFeeds({ 2: page2 });
+  try {
+    const events = [];
+    const ai = fakeAI([
+      [chunk([
+        fnCall('get_market_overview'),
+        fnCall('get_rating_trend', { app: HT, weeks: 2 }),
+        fnCall('get_competitor_reviews', { app: KIT, page: 2, max_rating: 2, sort: 'mostHelpful' }),
+        fnCall('get_version_ratings', { app: '__proto__' }),
+      ])],
+      [chunk([{ text: 'Done.' }], 'STOP')],
+    ]);
+    await runAgentStream('reviews', [], 'hi', (e) => events.push(e), undefined, undefined, { ai });
+    const ends = events.filter((e) => e.type === 'tool-end');
+    const snapshot = { kind: 'radar', as_of: '2026-09-24', age_days: 25, stale: true };
+    assert.deepEqual(ends.map((e) => e.sources), [
+      [snapshot],
+      [snapshot],
+      [{
+        kind: 'feed', app: 'HabitKit', appId: TRACKED[KIT].appId, sort: 'mostHelpful', page: 2, max_rating: 2,
+        count: 2, byStars: { 1: 1, 2: 1, 3: 0, 4: 0, 5: 0 }, versions: ['1.9.0', '1.14.4'], dates: ['2026-08-01', '2026-09-18'],
+      }],
+      undefined,   // an unknown app is an error: nothing to cite
+    ]);
+    const json = JSON.stringify(ends.map((e) => e.sources));
+    assert.doesNotMatch(json, /therapist|streak|Crash|Meh|Some Person/);
+    // What the model read still has the words; only the drawer goes without.
+    const read = ai.requests[1].at(-1).parts[2].functionResponse.response.result;
+    assert.equal(read.reviews.length, 2);
+    assert.match(read.reviews[0].text, /therapist/);
+
+    // A failed refresh on top of the copy: the source says it is the last good one.
+    _setFetcherForTests(async () => { throw new Error('GitHub is down'); });
+    _resetCacheForTests({ keepCopy: true });
+    const events2 = [];
+    const ai2 = fakeAI([[chunk([fnCall('get_version_ratings', { app: KIT })])], [chunk([{ text: 'Done.' }], 'STOP')]]);
+    await runAgentStream('reviews', [], 'hi', (e) => events2.push(e), undefined, undefined, { ai: ai2 });
+    assert.deepEqual(events2.filter((e) => e.type === 'tool-end').map((e) => e.sources), [[{ ...snapshot, fetch_error: true }]]);
+  } finally {
+    _setClockForTests(null);
+    stub.restore();
+    _setFetcherForTests(null);
+    _setLookupForTests(null);
+    _resetCacheForTests();
+  }
+});
+
 test('prompt: the Analyst states a stale snapshot\'s age and dates, never "may be out of date"', () => {
   const p = AGENTS.reviews.systemInstruction;
   assert.match(p, /age_days/);

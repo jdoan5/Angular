@@ -101,14 +101,25 @@
       }
 
       <div class="carousel" [attr.aria-busy]="phase() === 'loading'">
+        <!-- .ipad: an iPad-only app's 3:4 portrait screenshots. The img's
+             width and height reserve the device's shape before it loads;
+             the iPad frame's phone-width and corners are bound here, not in
+             the stylesheet, which is at its 4 kB budget (IPAD_FRAME). From
+             600px up the stylesheet's flex overrides that width. -->
         @for (url of shots(); track url; let i = $index) {
-          <figure class="frame">
+          <figure
+            class="frame"
+            [class.ipad]="ipad()"
+            [style.flex]="ipad() ? ipadFrame.flex : null"
+            [style.border-radius.px]="ipad() ? ipadFrame.radius : null"
+          >
             <div class="screen">
               <img
                 [src]="url"
-                [alt]="app.name + ' App Store screenshot ' + (i + 1) + ' of ' + shots().length"
-                width="600"
-                height="1300"
+                [alt]="app.name + ' App Store ' + (ipad() ? 'iPad ' : '') + 'screenshot ' + (i + 1) + ' of ' + shots().length"
+                [attr.width]="frame().width"
+                [attr.height]="frame().height"
+                [style.border-radius.px]="ipad() ? ipadFrame.imageRadius : null"
                 loading="lazy"
                 decoding="async"
               />

@@ -19,9 +19,12 @@ Six stages are live.
   done). My own apps are too new to have reviews worth analyzing, so it
   studies the habit-app market from the Review Radar lakehouse and live
   reviews; the tools do all the arithmetic and the model cites counts and the
-  snapshot's date and age
+  snapshot's date and age, which the stage also shows before the first
+  question
 - **Portfolio Concierge** · *grounded answers* · grounded Q&A over live store
-  data plus a curated profile tool; per-agent tool scoping
+  data plus a curated profile tool; per-agent tool scoping. Here and in the
+  Analyst, a Sources list under each answer shows what the tools read (see
+  [Sources](#sources-what-an-answer-stands-on))
 - **Math Mission Maker** · *schema-validated output* · schema-constrained
   generation (`responseSchema` → server-validated JSON) rendered as a playable
   mission, in the style of
@@ -42,7 +45,7 @@ execution.
 ## Architecture
 
 ```
-Angular 22 UI (chat + tool-call trace, missions, tour, traps)
+Angular 22 UI (chat + tool-call trace + sources, missions, tour, traps)
         │  POST /api/agent            ← key never reaches the browser
         ▼
 Serverless agent  (api/agent.mjs on Vercel · dev-server.mjs locally)
@@ -65,7 +68,8 @@ Review Radar gold snapshot (review-radar/public/gold_snapshot.json on GitHub)
 
 Four serverless functions, one per file in `api/`: `agent.mjs` and
 `mission.mjs` (POST calls Gemini behind a per-IP rate limit; GET /api/agent is
-the key-free health check, which also says the commit it runs, see Deploy),
+the key-free health check, which also says the commit it runs, see Deploy, and
+GET /api/agent?radar=1 says how old the Review Radar snapshot is, see below),
 `tour.mjs` (GET serves the strip and reviewed tours with no model call; POST
 streams a live tour) and `trap.mjs` (GET only, never a model call).
 
@@ -90,12 +94,20 @@ ages, and the lab says so instead of passing old numbers off as current
 - The trace shows it too: a snapshot source reads `as of YYYY-MM-DD, N days
   old` once it is stale, and a trend reads `YYYY-MM-DD to YYYY-MM-DD avg X
   (n=…) vs prior Y (n=…)` rather than "last 4 wk".
+- The Analyst says it before a question is spent: its empty state shows
+  "Review Radar data as of Nov 6 · 26 days old" (in the warm colour once
+  stale, the age always spelled out), from `GET /api/agent?radar=1` →
+  `{ as_of, age_days, stale }`. No key and no model call; edge-cached for 15
+  minutes, or 1 minute when it is the last good copy after a failed refresh
+  (`fetch_error: true`). With no snapshot at all it answers 503 and the chip
+  stays off; any `radar` value other than `1` is a 400.
 
 The fix for an old snapshot is to wake the workspace: sign in to Databricks
 and re-run the `gold-snapshot` workflow. The copy only makes the age honest.
 
 Aggregates only, by design: the published snapshot carries no review text and
-no author names, and the live feed tools drop author names too.
+no author names, and the live feed tools drop author names too. The Sources
+list under an answer keeps to counts and ranges as well.
 
 ### Keeping a secret in a stateless app
 
@@ -114,7 +126,10 @@ conversation. Three rules do it (`agent-core/game.mjs`):
    round.
 3. **Only `check_guess` and `give_up` can reveal it**, server-side, against
    the unsealed state — so the tool trace can show a guess being checked
-   without showing what it was checked against.
+   without showing what it was checked against. Only a correct guess or a
+   give-up returns the app's id, so the round's result card (see Sources
+   below) can only appear once the round is over; a wrong guess, a name that
+   is not an app, or two names at once send nothing that points at it.
 
 Genre words that are also in app names (pdf, study, stand, clean, sheet …)
 are treated as genre questions, not guesses, so "Is it a PDF app?" never burns
@@ -124,6 +139,36 @@ if any fact sheet still carries a piece of the name.
 
 The UI shows the agent's **tool-call trace** for every answer — you can watch
 it decide to list apps, pick an id, and fetch reviews before it writes a word.
+
+### Sources: what an answer stands on
+
+Each `tool-end` event can carry `sources`, built by `sourcesOf()` in
+`agent-core/agent.mjs` from the tool's result, field by field and never as a
+copy of it: no extra calls, and the model's arguments are never echoed. Once
+an answer is complete, a collapsed **Sources (n)** list under it shows them,
+deduplicated:
+
+- `app`: an App Store listing (`get_app_details`): name, version, rating and
+  count, and a store link;
+- `catalog`: how many apps `list_my_apps` read live;
+- `radar`: the snapshot's as-of date and age (the three snapshot tools),
+  highlighted when stale;
+- `feed`: live reviews read (`get_competitor_reviews`, `get_app_reviews`):
+  count, stars, version and date ranges, sort and page. Never review text,
+  titles or author names;
+- `reveal`: Guess My App's answer, sent only by a correct `check_guess` or by
+  `give_up`. It shows as a card ("Guessed in 7 questions" or "Revealed after
+  20 questions") with a "Get it on the App Store" link and **New round**, which
+  sends the finished round's token back so the next deal is a different app.
+
+A link survives only as an `https://apps.apple.com` app or developer page (no
+look-alike host, login or port; query and fragment dropped), and the browser
+checks it again with `links.ts` before binding it through `[href]`. An error,
+a call over the turn's budget, or a tool with nothing to cite sends no
+`sources` key. The formatting is in
+`src/app/components/agent-chat/sources.ts`, free of Angular, and its test runs
+the server's real `sourcesOf()` output through it, so a field renamed on
+either side fails `npm run test:offline`.
 
 ### Screenshot Tour: pins that have to quote the listing
 
@@ -135,7 +180,8 @@ Angular 22 UI (app strip + screenshots with numbered pins)
         │  POST /api/tour  (NDJSON)        "Watch it live": a fresh tour, streamed as a trace
         ▼
 agent-core/tours.mjs
-  · fetch_screenshots   up to 4 iPhone screenshots in App Store order (600x1300 JPEG, mzstatic only)
+  · fetch_screenshots   up to 4 screenshots in App Store order, mzstatic only: iPhone at 600x1300,
+                        or iPad at 600x800 for an iPad-only app
   · read_listing        the store description
   · gemini              ONE generateContent call: images inline at HIGH resolution + description,
                         responseSchema → callouts {shot, box_2d, label, quote}
@@ -188,10 +234,17 @@ plus a ceiling of 20 per hour per instance; a slot is spent only when a tour
 reaches its first model call, so a failed screenshot fetch or a visitor
 switching apps costs nothing against it.
 
+**iPad-only apps** (Salon Turns today) are toured on their iPad screenshots
+when the listing names no iPhone, has fewer than 3 usable iPhone screenshots
+and at least 3 iPad ones (`tourShots` in `tours.mjs`). They are fetched at
+600x800 and shown in a 3:4 frame; the strip entry and the tour say
+`device: 'ipad'` (iPhone tours carry no device field, so their keys and the
+reviewed entries are unchanged), the status-bar cutoff is 30 on the 0-1000
+grid instead of 60, and a tour never carries across a change of device.
+
 Left out on purpose: Streak Rings, whose store screenshots show an iPhone UI
 while its description says it is made only for Apple Watch (hidden until the
-listing is fixed); iPad-only apps (Salon Turns today), because the tour frames
-every screenshot as a phone; and Mac-only listings.
+listing is fixed), and Mac-only listings.
 
 The snapshot workflow (from `ai-lab/`):
 
@@ -340,8 +393,12 @@ CI, on Vercel or with `NODE_ENV=production`, and makes no model call.
 ## The front door
 
 - **Who built it.** The header says "by John Doan · indie iOS & web
-  developer", and the footer links my portfolio, this source and my App Store
-  developer page.
+  developer", and the footer links my portfolio (johnvdoan.com), this source
+  and my App Store developer page.
+- **Receipts.** The Analyst shows its data date before the first question,
+  the Analyst and the Concierge list their sources under each answer, and a
+  finished Guess My App round ends on the app's card with New round (see
+  Sources above).
 - **What each stage shows.** Every stage card carries a small tag naming the
   Gemini technique on show. At 900 px and wider the cards sit in one row
   whatever their number; narrower, they show title and tag only; on a phone
@@ -359,15 +416,19 @@ CI, on Vercel or with `NODE_ENV=production`, and makes no model call.
   `/api/tour` answer 503 with "The lab's agents are offline right now — try
   again later." and `code: "NO_KEY"`; which variable is missing goes to the
   server log, never to the page.
-- **Links in answers** are tappable only for `https://apps.apple.com`,
-  `jdoan5.github.io` and `github.com/jdoan5`; each is parsed with `new URL()`
-  and bound through `[href]`, never inserted as HTML.
+- **Links in answers** are tappable only for `https://apps.apple.com` app and
+  developer pages, `johnvdoan.com` (and `www.`), the old `jdoan5.github.io`
+  and `github.com/jdoan5`; each is parsed with `new URL()` and bound through
+  `[href]`, never inserted as HTML.
 - **Accessibility.** Stage cards, Mission chips and Ran and Lied's choices
   are real buttons with `aria-pressed`; each finished answer or result is
-  announced once (one status region in the chats, focus on the result heading
-  in Ran and Lied); right and wrong are spelled out in Mission Maker and Ran
-  and Lied, not shown by colour alone; Ran and Lied's buttons are at least
-  44 px tall; and `prefers-reduced-motion` stops the animations.
+  announced once (one status region in the chats, with one sentence for its
+  sources or the round's result; focus on the result heading in Ran and
+  Lied); Sources is a native `<details>`; right and wrong are spelled out in
+  Mission Maker and Ran and Lied, and a stale date in words, not shown by
+  colour alone; Ran and Lied's buttons and the Sources and result-card
+  controls are at least 44 px tall; the page declares `color-scheme: dark`;
+  and `prefers-reduced-motion` stops the animations.
 
 ## Run locally
 
@@ -380,6 +441,7 @@ npm run dev                    # agent API on :8787 + Angular on :4200 (proxied)
 No key yet? The UI still runs, and
 `curl -H 'content-type: application/json' -d '{"selftest":true}' localhost:8787/api/agent`
 exercises the live iTunes tools and the Review Radar snapshot without Gemini.
+`curl 'localhost:8787/api/agent?radar=1'` gives the snapshot's date and age,
 `curl localhost:8787/api/tour` lists the Screenshot Tour strip without Gemini
 too, and `curl localhost:8787/api/trap` answers `{"available":false}` until the
 Ran and Lied capture is committed (`npm run trap:preview` shows the stage with
@@ -392,7 +454,7 @@ for the model, and the live checks only GET public URLs (iTunes, App Store
 feeds, mzstatic screenshots, the Review Radar snapshot on GitHub).
 
 ```bash
-npm run test:offline   # no network: API guards, agent loop, missions, radar, tour, trap and Catalog Watch logic
+npm run test:offline   # no network: API guards, agent loop and sources, missions, radar, tour, trap and Catalog Watch logic, receipts, New round
 npm run test:game      # the Guess My App leak audit over the live catalog
 npm run test:live      # live checks (GET only): catalog, review feeds, snapshot, screenshots
 npm run test:server    # all three; each runs even if an earlier one failed, and it fails if any did
@@ -428,10 +490,11 @@ key and GET requests only (`agent-core/catalog-watch.mjs`):
 - **Platform claims** the listing can settle: an iPad-only app whose note
   doesn't say so, a note calling an iOS app a Mac app, or a Mac-only app
   whose note puts it on iPhone or iPad.
-- **Screenshot Tour:** every app left out has a known reason (hidden, not an
-  iOS app, iPad-only); every toured app and every starter chip has a reviewed
-  tour for its current screenshots, and each one that doesn't says whether
-  `--carry` fixes it (no model call) or it needs a live `--only=<id>` run.
+- **Screenshot Tour:** every app left out has a known reason (hidden, or not
+  an iOS app); every toured app (iPad-only ones included) and every starter
+  chip has a reviewed tour for its current screenshots, and each one that
+  doesn't says whether `--carry` fixes it (no model call) or it needs a live
+  `--only=<id>` run.
 - **Guess My App:** every title word the game reads as a name is in
   `GENERIC_WORDS` or `NAME_WORDS` (`agent-core/game.mjs`), so a new app's
   title gets a decision.

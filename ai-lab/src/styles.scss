@@ -8,6 +8,9 @@
   --accent: #ffd23b;
   --teal: #4cd9c7;
   --warm: #ff7a70;
+  /* The palette is dark whatever the OS scheme, so native parts (scrollbars,
+     focus rings, form defaults) must be drawn for a dark page in both. */
+  color-scheme: dark;
 }
 
 * {
@@ -117,10 +120,14 @@ body {
     animation: none;
   }
 
+  /* The universal selector matches no pseudo-element, so they are named:
+     the Sources arrow turns in a ::before. */
   app-agent-chat,
   app-mission-maker {
     &,
-    * {
+    *,
+    *::before,
+    *::after {
       animation: none !important;
       transition: none !important;
     }

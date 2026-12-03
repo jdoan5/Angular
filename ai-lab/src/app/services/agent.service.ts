@@ -1,10 +1,53 @@
 import { Injectable, WritableSignal, signal } from '@angular/core';
+import { tokenForNewRound } from './game-round';
+
+/** What a tool call stood on, sent with its tool-end event: the receipts
+ *  under an answer. Built server-side from the tool's own result, so it is
+ *  data, never model text. A feed source carries counts only (no review
+ *  text, titles or author names), and a reveal comes only once a Guess My
+ *  App round is over. */
+export type Source =
+  | { kind: 'app'; appId: number | null; name: string; version: string | null; rating: number | null; ratingCount: number; url: string | null }
+  | { kind: 'catalog'; count: number }
+  | { kind: 'radar'; as_of: string; age_days: number; stale: boolean; fetch_error?: true }
+  | {
+      kind: 'feed';
+      /** Null when get_app_reviews ran without the app's name in hand. */
+      app: string | null;
+      appId?: number | null;
+      sort?: string;
+      page?: number;
+      max_rating?: number;
+      count: number;
+      byStars: Record<string, number>;
+      versions?: [string, string];
+      dates?: [string, string];
+    }
+  | { kind: 'reveal'; appId: number | null; name: string; url: string | null; questionsUsed: number | null; outcome: 'guessed' | 'gave_up' };
 
 export interface ToolTraceStep {
   tool: string;
   args: Record<string, unknown>;
   summary: string;
   running?: boolean;
+  sources?: Source[];
+}
+
+/** GET /api/agent?radar=1: when the Review Radar snapshot was exported. */
+export interface RadarStatus {
+  as_of: string;
+  age_days: number;
+  stale: boolean;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function radarStatus(v: unknown): RadarStatus | null {
+  const r = v as Partial<RadarStatus> | null;
+  return r && typeof r.as_of === 'string' && ISO_DAY.test(r.as_of)
+    && Number.isInteger(r.age_days) && r.age_days! >= 0 && typeof r.stale === 'boolean'
+    ? { as_of: r.as_of, age_days: r.age_days!, stale: r.stale }
+    : null;
 }
 
 export interface ChatMessage {
@@ -26,6 +69,9 @@ export interface AgentChatState {
    *  and echo it back so the server can resume the same secret app; we cannot
    *  read it, and the server deals a new round once a finished one comes back. */
   gameToken: WritableSignal<string>;
+  /** The last 'game' event sealed the round as over (a correct guess or
+   *  give_up). New round keeps such a token; see tokenForNewRound. */
+  gameOver: WritableSignal<boolean>;
   gameRemaining: WritableSignal<number | null>;
 }
 
@@ -33,7 +79,7 @@ type StreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'draft-discard' }
   | { type: 'tool-start'; tool: string; args: Record<string, unknown> }
-  | { type: 'tool-end'; tool: string; summary: string }
+  | { type: 'tool-end'; tool: string; summary: string; sources?: Source[] }
   | { type: 'done'; model: string }
   | { type: 'game'; token: string; asked: number; remaining: number; over: boolean }
   | { type: 'error'; error: string };
@@ -58,7 +104,10 @@ export class AgentService {
    *  'down' that it didn't answer at all. null until the first check. */
   readonly health = signal<'ok' | 'no-key' | 'down' | null>(null);
   readonly checking = signal(false);
+  /** The Review Radar snapshot's date and age; null until loadRadar() lands. */
+  readonly radar = signal<RadarStatus | null>(null);
   private readonly states = new Map<string, AgentChatState>();
+  private radarLoad: Promise<void> | null = null;
 
   state(agentId: string): AgentChatState {
     let s = this.states.get(agentId);
@@ -69,6 +118,7 @@ export class AgentService {
         model: signal(''),
         draft: signal(''),
         gameToken: signal(''),
+        gameOver: signal(false),
         gameRemaining: signal<number | null>(null),
       };
       this.states.set(agentId, s);
@@ -89,6 +139,35 @@ export class AgentService {
     } finally {
       this.checking.set(false);
     }
+  }
+
+  /** The Analyst's data date, before the visitor spends a question on it.
+   *  Once per page: a key-free GET, edge-cached. A failure (or a backend
+   *  without ?radar=1) just leaves the chip off; the next visit to the stage
+   *  tries again. */
+  loadRadar(): void {
+    this.radarLoad ??= (async () => {
+      try {
+        const res = await fetch('/api/agent?radar=1');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const status = radarStatus(await res.json());
+        if (!status) throw new Error('not a radar status');
+        this.radar.set(status);
+      } catch {
+        this.radarLoad = null;
+      }
+    })();
+  }
+
+  /** Guess My App's "New round": a clean thread, and the next question deals
+   *  a fresh app. The finished round's token goes back with it, so the server
+   *  never deals the app just revealed (tokenForNewRound says when not). */
+  newRound(agentId: string): void {
+    const s = this.state(agentId);
+    if (s.busy()) return;
+    s.messages.set([]);
+    s.gameToken.set(tokenForNewRound(s.gameToken(), s.gameOver()));
+    s.gameRemaining.set(null);
   }
 
   /** Re-ask the question whose answer just failed. The failed pair leaves
@@ -153,9 +232,11 @@ export class AgentService {
           case 'tool-end':
             this.updatePending(s, (p) => {
               const trace = [...(p.trace ?? [])];
+              // Kept on the step, shown only once the answer is complete.
+              const sources = Array.isArray(event.sources) && event.sources.length ? { sources: event.sources } : {};
               for (let i = trace.length - 1; i >= 0; i--) {
                 if (trace[i].running && trace[i].tool === event.tool) {
-                  trace[i] = { ...trace[i], summary: event.summary, running: false };
+                  trace[i] = { ...trace[i], summary: event.summary, running: false, ...sources };
                   break;
                 }
               }
@@ -166,6 +247,7 @@ export class AgentService {
             // Carry the round forward. A finished round is kept as-is: the
             // server sees over:true and deals a fresh app on the next message.
             s.gameToken.set(event.token);
+            s.gameOver.set(event.over === true);
             s.gameRemaining.set(event.over ? null : event.remaining);
             break;
           case 'done':

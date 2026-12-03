@@ -1,17 +1,17 @@
 // Screenshot Tour: multimodal image understanding with grounded pins. One
 // generateContent call gets up to four of an app's real App Store iPhone
-// screenshots plus its store description, and returns callouts (a box on one
-// screenshot, a label, and a quote from the description). Every callout is
-// checked here before a visitor sees it: the box must be on the screen and
-// the quote must really be in the listing, so a pin can never point at a
-// feature the store copy does not claim. Server-side only, like the rest of
-// the agent core.
+// screenshots (iPad ones for an iPad-only app) plus its store description,
+// and returns callouts (a box on one screenshot, a label, and a quote from
+// the description). Every callout is checked here before a visitor sees it:
+// the box must be on the screen and the quote must really be in the listing,
+// so a pin can never point at a feature the store copy does not claim.
+// Server-side only, like the rest of the agent core.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { FinishReason, ThinkingLevel, PartMediaResolutionLevel, createPartFromBase64 } from '@google/genai';
 import { makeGenAI } from './client.mjs';
-import { catalogApps } from './tools.mjs';
+import { catalogApps, isIPadOnly } from './tools.mjs';
 import { readJsonFile } from './jsonfile.mjs';
 
 export const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
@@ -23,19 +23,29 @@ export const MAX_SHOTS = 4;
 // app had 3-5 on 2026-09-25.
 export const MIN_SHOTS = 3;
 export const MAX_CALLOUTS = 12;   // 3 per screenshot at most, 4 screenshots
-const SHOT_SIZE = '600x1300bb.jpg';
-// 600x1300 came back as 598x1300 JPEGs of 40-190 KB on 2026-09-25, so the cap
-// is roomy for a real screenshot and still bounds what one tour holds in memory.
+// The size each device's screenshots are fetched at, which is also the frame
+// the page draws them in. Apple fits the picture inside the box: iPhone shots
+// came back 598x1300 (2026-09-25), Salon Turns' iPad shots 600x800, portrait
+// 3:4 (2026-12-02). The size names the device in every tour URL, so an iPad
+// tour's tourKey can never equal an iPhone one's.
+export const SHOT_SIZES = Object.freeze({ iphone: '600x1300bb.jpg', ipad: '600x800bb.jpg' });
+// 600x1300 came back as 598x1300 JPEGs of 40-190 KB on 2026-09-25 (600x800
+// iPad shots 32-67 KB), so the cap is roomy for a real screenshot and still
+// bounds what one tour holds in memory.
 export const MAX_SHOT_BYTES = 400 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
 // Apple caps a description at 4,000 characters; John's run 1.2-3.5K.
 const MAX_DESCRIPTION_CHARS = 4000;
 const MAX_LABEL_CHARS = 40;
 const MIN_QUOTE_WORDS = 4;
-// Boxes are on Gemini's 0-1000 grid. A side under 15 is a sliver no pin can
-// sit on, and ymax under 60 is the status bar (clock, signal, battery).
+// Boxes are on Gemini's 0-1000 grid of the image, whatever its shape. A side
+// under 15 is a sliver no pin can sit on, and a box ending above the status
+// bar's bottom edge is the status bar (clock, signal, battery): 60 on an
+// iPhone, 30 on an iPad, whose status bar is a thinner strip of a shorter
+// screen (Salon Turns': 20 px of 800, so 25). 60 there would drop its tab
+// bar, which ends at 56.
 const MIN_BOX_SIDE = 15;
-const STATUS_BAR_YMAX = 60;
+const STATUS_BAR_YMAX = Object.freeze({ iphone: 60, ipad: 30 });
 // One corrective retry, as in missions.mjs: a second failure is a bad tour.
 const MAX_ATTEMPTS = 2;
 // The spike call (4 screenshots at HIGH) stopped in 7.8 s with a 5,257-token
@@ -77,29 +87,53 @@ export const isHidden = (appId) => Object.hasOwn(HIDDEN_APPS, String(appId));
 const SHOT_URL =
   /^https:\/\/is1-ssl\.mzstatic\.com\/image\/thumb\/((?:[A-Za-z0-9][A-Za-z0-9._-]{0,127}\/){2,12})\d{2,4}x\d{2,4}bb\.(?:jpg|png)$/;
 
-/** The screenshot at the tour's size (600x1300 JPEG), or throws when `raw`
- *  is not an App Store screenshot URL. Every URL the server fetches goes
- *  through this, so the fetcher can never be pointed anywhere else. */
-export function assertShotUrl(raw) {
+/** 'ipad' or 'iphone': anything else is an iPhone, the tour's default. */
+const deviceOf = (device) => (device === 'ipad' ? 'ipad' : 'iphone');
+
+/** The screenshot at the device's tour size (600x1300 JPEG for an iPhone,
+ *  600x800 for an iPad), or throws when `raw` is not an App Store screenshot
+ *  URL. Every URL the server fetches goes through this, so the fetcher can
+ *  never be pointed anywhere else. */
+export function assertShotUrl(raw, device = 'iphone') {
   const m = typeof raw === 'string' && raw.length <= 1024 ? SHOT_URL.exec(raw) : null;
   if (!m) throw new Error('not an App Store screenshot URL');
-  return `https://is1-ssl.mzstatic.com/image/thumb/${m[1]}${SHOT_SIZE}`;
+  return `https://is1-ssl.mzstatic.com/image/thumb/${m[1]}${SHOT_SIZES[deviceOf(device)]}`;
 }
 
-/** The first MAX_SHOTS iPhone screenshots in store order, rewritten to the
- *  tour size. A URL that fails the guard is skipped, not fatal: one odd URL
- *  from iTunes should cost one screenshot, not the app's whole tour. */
-export function selectShots(app) {
-  const urls = Array.isArray(app?.screenshotUrls) ? app.screenshotUrls : [];
+/** The first MAX_SHOTS of the app's iPhone (or iPad) screenshots in store
+ *  order, rewritten to that device's tour size. A URL that fails the guard
+ *  is skipped, not fatal: one odd URL from iTunes should cost one
+ *  screenshot, not the app's whole tour. */
+export function shotsFor(app, device) {
+  const field = deviceOf(device) === 'ipad' ? 'ipadScreenshotUrls' : 'screenshotUrls';
+  const urls = Array.isArray(app?.[field]) ? app[field] : [];
   const shots = [];
   for (const raw of urls) {
     if (shots.length === MAX_SHOTS) break;
     let url;
-    try { url = assertShotUrl(raw); } catch { continue; }
+    try { url = assertShotUrl(raw, device); } catch { continue; }
     if (!shots.includes(url)) shots.push(url);
   }
   return shots;
 }
+
+/** The screenshots a tour is drawn on, and the device that frames them. The
+ *  iPhone ones, as always, unless the app cannot be toured on them and is
+ *  iPad-only: no iPhone in supportedDevices, fewer than MIN_SHOTS usable
+ *  iPhone screenshots and at least MIN_SHOTS iPad ones (Salon Turns: no
+ *  iPhone screenshots, five iPad ones). An iPhone app's iPad screenshots are
+ *  never used, so every iPhone tourKey is what it was before iPad tours. */
+export function tourShots(app) {
+  const phone = shotsFor(app, 'iphone');
+  if (phone.length < MIN_SHOTS && isIPadOnly(app?.supportedDevices)) {
+    const pad = shotsFor(app, 'ipad');
+    if (pad.length >= MIN_SHOTS) return { device: 'ipad', shots: pad };
+  }
+  return { device: 'iphone', shots: phone };
+}
+
+/** tourShots' screenshots alone: what tourKey hashes. */
+export const selectShots = (app) => tourShots(app).shots;
 
 /** Identity of one tour: app, version and the exact screenshots. A new
  *  release or a reordered screenshot makes a new key, which retires every
@@ -183,9 +217,11 @@ export function _setCatalogForTests(fn) { loadCatalog = fn ?? catalogApps; }
 /** Fetch one screenshot as bytes. The URL is re-checked here (the fetcher
  *  must never be handed anything else), redirects are refused so the guard
  *  can't be stepped around, and the size cap counts the bytes actually read:
- *  a missing or lying content-length can't stream past it. */
+ *  a missing or lying content-length can't stream past it. A URL already at
+ *  the iPad size stays at it; any other is fetched at the iPhone size. */
 export async function fetchShot(url, signal) {
-  const safe = assertShotUrl(url);
+  const ipad = typeof url === 'string' && url.endsWith(`/${SHOT_SIZES.ipad}`);
+  const safe = assertShotUrl(url, ipad ? 'ipad' : 'iphone');
   const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   let res;
   try {
@@ -275,18 +311,18 @@ const promptName = (name) =>
 
 /**
  * The system prompt, built only from this module's constants, the catalog's
- * trackName and the screenshot count. No request text reaches it (the POST
- * body carries only an appId), which keeps the missions.mjs rule: a prompt
- * that interpolates caller input is prompt injection waiting for a second
- * call site (CWE-1427).
+ * trackName, the screenshot count and the device. No request text reaches it
+ * (the POST body carries only an appId), which keeps the missions.mjs rule: a
+ * prompt that interpolates caller input is prompt injection waiting for a
+ * second call site (CWE-1427).
  *
  * "2 or 3 for EVERY screenshot" is in capitals because the spike call, asked
  * for callouts in general, returned four and skipped shot 3 entirely.
  */
-export function systemInstruction(trackName, n) {
+export function systemInstruction(trackName, n, device = 'iphone') {
   const name = promptName(trackName);
   if (!name || !validCount(n)) throw badRequest();
-  return `You build a guided tour of the iPhone app "${name}" from its App Store listing.
+  return `You build a guided tour of the ${deviceOf(device) === 'ipad' ? 'iPad' : 'iPhone'} app "${name}" from its App Store listing.
 You receive ${n} App Store screenshots, labelled "Screenshot 1 of ${n}" to "Screenshot ${n} of ${n}" in the order the store shows them, followed by the STORE DESCRIPTION.
 
 Return callouts that pin what the description says onto what the screenshots show.
@@ -413,10 +449,12 @@ export const neededCallouts = (n) => (n === 3 ? 4 : 6);
  * nudged into range or a quote "fixed" to the nearest sentence would be the
  * server inventing a claim. Returns the kept callouts, with each quote
  * replaced by the ORIGINAL description span it matched, sorted by screenshot
- * then top to bottom so numbered pins read in order.
+ * then top to bottom so numbered pins read in order. `device` ('iphone' by
+ * default) only sets where the status bar ends.
  */
-export function validateTour(raw, { n, description } = {}) {
+export function validateTour(raw, { n, description, device = 'iphone' } = {}) {
   if (!validCount(n)) throw badRequest();
+  const statusBar = STATUS_BAR_YMAX[deviceOf(device)];
   const list = isObject(raw) && Array.isArray(raw.callouts) ? raw.callouts : null;
   const reasons = {};
   const issues = [];
@@ -437,7 +475,7 @@ export function validateTour(raw, { n, description } = {}) {
     }
     const [ymin, xmin, ymax, xmax] = box;
     if (ymin > ymax || xmin > xmax) return drop(index, shot, 'box out of range');
-    if (ymax < STATUS_BAR_YMAX) return drop(index, shot, 'status bar');
+    if (ymax < statusBar) return drop(index, shot, 'status bar');
     if (ymax - ymin < MIN_BOX_SIDE || xmax - xmin < MIN_BOX_SIDE) return drop(index, shot, 'box too small');
     const label = typeof c.label === 'string' ? cleanLabel(c.label) : '';
     if (!label) return drop(index, shot, 'no label');
@@ -475,21 +513,22 @@ export function validateTour(raw, { n, description } = {}) {
 const ARTWORK_URL = /^https:\/\/is\d-ssl\.mzstatic\.com\/image\/thumb\/[^?#\\@]+$/;
 
 /** Every app the tour can show, in catalog order: an iOS app, not hidden,
- *  with at least MIN_SHOTS valid screenshots and a description to quote from. */
+ *  with at least MIN_SHOTS valid screenshots and a description to quote from.
+ *  `device` is the frame the page draws its screenshots in: 'iphone', or
+ *  'ipad' for an iPad-only app toured on its iPad screenshots (tourShots). */
 async function tourEntries() {
   const entries = [];
   for (const r of await loadCatalog()) {
     const appId = r?.trackId;
     if (!Number.isSafeInteger(appId) || isHidden(appId)) continue;
-    // iOS apps only: the tour frames every screenshot as a phone. A Mac-only
-    // listing (kind 'mac-software') puts landscape Mac windows under
-    // screenshotUrls: Stderr's came back 600x375 inside a 600x1300 phone frame
-    // on 2026-10-01. Stderr has since shipped for iPhone and iPad (kind
-    // 'software', portrait shots, 2026-12-01) and is toured like any other.
-    // An iPad-only app (Salon Turns) has no iPhone screenshots, so MIN_SHOTS
-    // below leaves it out.
+    // iOS apps only: the tour frames every screenshot as a phone or a
+    // portrait iPad. A Mac-only listing (kind 'mac-software') puts landscape
+    // Mac windows under screenshotUrls: Stderr's came back 600x375 inside a
+    // 600x1300 phone frame on 2026-10-01. Stderr has since shipped for iPhone
+    // and iPad (kind 'software', portrait shots, 2026-12-01) and is toured
+    // like any other.
     if (r.kind !== undefined && r.kind !== 'software') continue;
-    const shots = selectShots(r);
+    const { device, shots } = tourShots(r);
     const description = String(r.description ?? '').slice(0, MAX_DESCRIPTION_CHARS);
     const name = String(r.trackName ?? '');
     if (shots.length < MIN_SHOTS || !description.trim() || !promptName(name)) continue;
@@ -500,6 +539,7 @@ async function tourEntries() {
       artwork: ARTWORK_URL.test(String(r.artworkUrl512 ?? '')) ? r.artworkUrl512 : '',
       version,
       tourKey: tourKey(appId, version, shots),
+      device,
       shots,
       description,
     });
@@ -552,6 +592,12 @@ export function readSnapshotFile(file = SNAPSHOT_FILE) {
 const isTour = (t) => isObject(t) && typeof t.tourKey === 'string' && Array.isArray(t.shots)
   && Array.isArray(t.callouts) && isObject(t.dropped);
 
+/** A tour records its device only when it is an iPad: every iPhone tour,
+ *  the 18 reviewed before iPad tours among them, has no such field, and
+ *  keeps its shape. */
+const deviceField = (device) => (device === 'ipad' ? { device: 'ipad' } : {});
+const DEVICE_NAME = { iphone: 'iPhone', ipad: 'iPad' };
+
 /** The committed tour for an app, only while it was drawn on the current
  *  screenshots: after a release its tourKey differs and it is ignored. */
 function snapshotFor(appId, key) {
@@ -584,8 +630,8 @@ const today = () => {
 /**
  * The reviewed tour of an earlier tourKey, moved onto the app's current key
  * only when nothing its pins rest on has changed: the same number of
- * screenshots, each with the same image data in the same order
- * (imageDigest), and every reviewed callout still passing validateTour
+ * screenshots of the same device, each with the same image data in the same
+ * order (imageDigest), and every reviewed callout still passing validateTour
  * against today's description. Anything else keeps it off the new key. A
  * release re-uploads every screenshot under a new URL, so the exact key alone
  * retired 14 of 15 reviewed tours in November 2026 without one pixel changing.
@@ -602,6 +648,11 @@ export async function carryForward(app) {
   if (!isObject(entry) || !isTour(entry.tour) || entry.tour.appId !== app.appId) return { reason: 'no reviewed tour' };
   const old = entry.tour;
   if (old.tourKey === app.tourKey) return { reason: 'already current' };
+  // Pins drawn on iPhone screenshots never move onto iPad ones, or back
+  // (an iPad-only app that ships for iPhone): decided before any fetch.
+  const was = deviceOf(old.device);
+  const device = deviceOf(app.device);
+  if (was !== device) return { reason: `${DEVICE_NAME[was]} screenshots then, ${DEVICE_NAME[device]} now` };
   const n = app.shots.length;
   if (old.shots.length !== n) return { reason: `${old.shots.length} screenshots then, ${n} now` };
   const recorded = Array.isArray(old.shotDigests) && old.shotDigests.length === n
@@ -614,7 +665,7 @@ export async function carryForward(app) {
   if (changed.length) return { reason: `screenshot ${changed.join(', ')} changed` };
   // The reviewed callouts, not the automatic pass rule: review may leave a
   // screenshot without a pin (Homefolio's first, Clean Sheet's third).
-  const v = validateTour({ callouts: old.callouts }, { n, description: app.description });
+  const v = validateTour({ callouts: old.callouts }, { n, description: app.description, device });
   if (v.dropped.count || v.callouts.length !== old.callouts.length) {
     return { reason: `${v.dropped.count} reviewed callout(s) no longer ground: ${Object.keys(v.dropped.reasons).join(', ')}` };
   }
@@ -625,6 +676,7 @@ export async function carryForward(app) {
         name: app.name,
         version: app.version,
         tourKey: app.tourKey,
+        ...deviceField(device),
         shots: app.shots.map((url) => ({ url })),
         shotDigests: now,
         // Quotes as today's listing spells them (validateTour hands back the
@@ -884,7 +936,7 @@ export async function generateTour(
       return Promise.all(app.shots.map((url) => fetchShot(url, linked)))
         .catch((err) => { siblings.abort(); throw err; });
     },
-    (imgs) => `${imgs.length} screenshots · ${num(Math.round(imgs.reduce((s, b) => s + b.length, 0) / 1024))} KB`);
+    (imgs) => `${imgs.length} ${app.device === 'ipad' ? 'iPad ' : ''}screenshots · ${num(Math.round(imgs.reduce((s, b) => s + b.length, 0) / 1024))} KB`);
   stopIfGone();
   const description = await step(send, 'read_listing', { app: app.name },
     async () => app.description,
@@ -892,7 +944,7 @@ export async function generateTour(
 
   const contents = buildContents(images, description);
   const config = {
-    systemInstruction: systemInstruction(app.name, n),
+    systemInstruction: systemInstruction(app.name, n, app.device),
     responseMimeType: 'application/json',
     responseSchema: tourSchema(n),
     // Low, as in the spike: boxes and verbatim quotes want the likeliest
@@ -955,7 +1007,7 @@ export async function generateTour(
       details.push(out.detail);
     } else {
       const v = await step(send, 'grounding_check', { callouts: out.parsed.callouts.length },
-        async () => validateTour(out.parsed, { n, description }),
+        async () => validateTour(out.parsed, { n, description, device: app.device }),
         (result) => groundingSummary(result, n, attempt < MAX_ATTEMPTS));
       if (v.pass) {
         const tour = {
@@ -963,6 +1015,7 @@ export async function generateTour(
           name: app.name,
           version: app.version,
           tourKey: app.tourKey,
+          ...deviceField(app.device),
           shots: app.shots.map((url) => ({ url })),
           // What the model saw, so the next release can be checked against
           // it (carryForward) without refetching the old screenshots.

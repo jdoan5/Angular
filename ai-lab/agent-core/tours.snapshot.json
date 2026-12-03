@@ -1937,6 +1937,139 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
+  "6818628510": {
+    "tour": {
+      "appId": 6818628510,
+      "name": "Salon Turns",
+      "version": "1.0",
+      "tourKey": "6818628510:1.0:cd0d8ae5fab2",
+      "device": "ipad",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0d/19/5b/0d195b96-1dec-0e77-dfb9-de4942d07b22/02-tally.png/600x800bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f0/01/06/f001060a-72db-1239-9b4a-96a45a9bcff4/01-board.png/600x800bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/24/11/ca/2411cadb-34eb-49b4-5143-042653fafca6/05-settings.png/600x800bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/85/7b/f7/857bf7b9-decc-cd79-db22-e4e6ad585b44/03-log.png/600x800bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "6d40b2288806e182a41b3a138ed0680b0dc071b31b9f22026611033be55c3f1c",
+        "9ec176ec51c771e590e63d415df3593d1c7a497cbd6f870d56bc7cfa05d598a2",
+        "b205e98f63ec0a49d424ef55a22a2aad1be02e07ddb36db819086ae4793c9ac2",
+        "123b7f531e3adce5ee2f8175111df5fd115c1398059d9563480e755acb28e67d"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            143,
+            23,
+            159,
+            712
+          ],
+          "label": "Payroll Disclaimer",
+          "quote": "The Tally only adds up numbers staff typed in"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            171,
+            23,
+            443,
+            977
+          ],
+          "label": "Tally Table",
+          "quote": "The Tally lists each technician's services, full and half turns, requests, and the service and tip amounts staff entered, with totals"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            114,
+            20,
+            389,
+            980
+          ],
+          "label": "Next Walk-In Recommendation",
+          "quote": "Salon Turns answers on one screen, and shows its working: \"Lisa: fewest turns (1). Tied with Jenny; Lisa has waited longer"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            525,
+            362,
+            564,
+            577
+          ],
+          "label": "Break Button",
+          "quote": "A break takes someone out of the line; coming back keeps their count"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            511,
+            20,
+            566,
+            979
+          ],
+          "label": "Keep Screen Awake Option",
+          "quote": "An option to keep the screen awake while the app is open"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            616,
+            20,
+            671,
+            980
+          ],
+          "label": "Load Sample Day Button",
+          "quote": "Try it before entering your own team: Settings > Load sample day fills today with a sample Saturday (and sets the owner PIN to 1234"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            20,
+            20,
+            980,
+            980
+          ],
+          "label": "Activity Log",
+          "quote": "Every action is listed with its time"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            311,
+            120,
+            361,
+            545
+          ],
+          "label": "Voided Log Entry",
+          "quote": "An entry made in error is voided with a reason and stays in the log, crossed out, so the record shows both what happened and what was corrected"
+        }
+      ],
+      "dropped": {
+        "count": 0,
+        "reasons": {}
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 7703,
+      "promptTokenCount": 5651,
+      "imageTokens": 4256,
+      "candidatesTokenCount": 698,
+      "thoughtsTokenCount": 1278,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
   "6826496795": {
     "tour": {
       "appId": 6826496795,
