@@ -1,11 +1,18 @@
 # Dependabot version updates, once a month, one pull request per ecosystem.
 #
 # npm covers only Personal Budget Planner for now; the other apps in this repo
-# don't have an entry yet. Every update for the app (Angular, the test tools,
-# majors included) lands in one grouped PR, and
-# .github/workflows/personal-budget-planner.yml tests it in four time zones.
-# Dependabot normally skips an update that breaks a peer range, such as
-# TypeScript 7 while Angular 22 wants >=6.0 <6.1.
+# don't have an entry yet. Minor and patch updates for the app land in one
+# grouped PR, and .github/workflows/personal-budget-planner.yml tests it in
+# five time zones.
+#
+# Major versions are ignored. Angular pins its toolchain: Angular 22's
+# @angular/build accepts only TypeScript >=6.0 <6.1, and Dependabot does not
+# check that. Its first grouped PR (#9, December 2026) raised TypeScript to 7,
+# Vitest to 5 and jsdom to 31, and `npm ci` failed before any test ran. Take
+# majors with `ng update` (Angular, TypeScript) or by hand (Vitest, jsdom),
+# testing in a scratch copy first. These ignore rules also stop Dependabot
+# security updates that need a major version; such alerts still show under the
+# repository's Security tab.
 #
 # github-actions covers the actions used by every workflow in
 # .github/workflows, also in one grouped PR.
@@ -17,6 +24,9 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       personal-budget-planner:
         patterns: ["*"]
