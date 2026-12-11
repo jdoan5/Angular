@@ -1,7 +1,7 @@
 {
   "totals": {
-    "reviews_collected": 12140,
-    "overall_avg_rating": 4.02,
+    "reviews_collected": 12542,
+    "overall_avg_rating": 4.01,
     "apps_tracked": 6
   },
   "overview": [
@@ -15,11 +15,11 @@
     },
     {
       "app_name": "Habit Tracker",
-      "reviews_collected": 1067,
+      "reviews_collected": 1069,
       "avg_rating": 4.14,
       "versions_seen": 218,
       "oldest_review_at": "2019-01-29T10:35:04.000Z",
-      "newest_review_at": "2026-12-01T20:53:29.000Z"
+      "newest_review_at": "2026-12-04T06:04:42.000Z"
     },
     {
       "app_name": "Atoms - from Atomic Habits",
@@ -31,11 +31,11 @@
     },
     {
       "app_name": "Finch: Self-Care Pet",
-      "reviews_collected": 2748,
+      "reviews_collected": 2770,
       "avg_rating": 4.63,
-      "versions_seen": 312,
+      "versions_seen": 313,
       "oldest_review_at": "2021-10-19T13:59:17.000Z",
-      "newest_review_at": "2026-12-03T02:41:17.000Z"
+      "newest_review_at": "2026-12-04T16:49:22.000Z"
     },
     {
       "app_name": "HabitKit",
@@ -47,11 +47,11 @@
     },
     {
       "app_name": "Duolingo (high-volume control)",
-      "reviews_collected": 6606,
-      "avg_rating": 3.88,
+      "reviews_collected": 6984,
+      "avg_rating": 3.87,
       "versions_seen": 270,
       "oldest_review_at": "2017-09-10T02:37:43.000Z",
-      "newest_review_at": "2026-12-04T06:00:09.000Z"
+      "newest_review_at": "2026-12-04T19:33:52.000Z"
     }
   ],
   "rating_by_version": [
@@ -86,8 +86,8 @@
     {
       "app_name": "Duolingo (high-volume control)",
       "app_version": "7.101.1",
-      "n_reviews": 21,
-      "avg_rating": 4.05,
+      "n_reviews": 22,
+      "avg_rating": 4.09,
       "first_review_at": "2025-12-03T19:01:40.000Z"
     },
     {
@@ -180,6 +180,13 @@
       "n_reviews": 25,
       "avg_rating": 3.64,
       "first_review_at": "2018-02-16T16:30:57.000Z"
+    },
+    {
+      "app_name": "Duolingo (high-volume control)",
+      "app_version": "7.150.1",
+      "n_reviews": 130,
+      "avg_rating": 3.79,
+      "first_review_at": "2026-12-04T03:02:45.000Z"
     },
     {
       "app_name": "Duolingo (high-volume control)",
@@ -408,8 +415,8 @@
     {
       "app_name": "Duolingo (high-volume control)",
       "app_version": "7.150.0",
-      "n_reviews": 795,
-      "avg_rating": 3.9,
+      "n_reviews": 1061,
+      "avg_rating": 3.88,
       "first_review_at": "2026-11-30T16:34:13.000Z"
     },
     {
@@ -485,7 +492,7 @@
     {
       "app_name": "Finch: Self-Care Pet",
       "app_version": "3.73.243",
-      "n_reviews": 108,
+      "n_reviews": 109,
       "avg_rating": 4.68,
       "first_review_at": "2026-11-27T23:42:52.000Z"
     },
@@ -560,11 +567,11 @@
       "first_review_at": "2026-01-10T13:12:54.000Z"
     },
     {
-      "app_name": "Duolingo (high-volume control)",
-      "app_version": "7.150.1",
+      "app_name": "Finch: Self-Care Pet",
+      "app_version": "3.73.245",
       "n_reviews": 20,
-      "avg_rating": 3.85,
-      "first_review_at": "2026-12-04T03:02:45.000Z"
+      "avg_rating": 4.5,
+      "first_review_at": "2026-12-03T15:59:58.000Z"
     }
   ],
   "weekly_velocity": [
@@ -1141,6 +1148,13 @@
       "n_reviews": 1,
       "avg_rating": 1.0,
       "is_partial_week": false
+    },
+    {
+      "app_name": "Atoms - from Atomic Habits",
+      "week": "2026-11-30T00:00:00.000Z",
+      "n_reviews": 1,
+      "avg_rating": 3.0,
+      "is_partial_week": true
     },
     {
       "app_name": "HabitKit",
@@ -2391,8 +2405,8 @@
     {
       "app_name": "Habit Tracker",
       "week": "2026-11-30T00:00:00.000Z",
-      "n_reviews": 3,
-      "avg_rating": 3.67,
+      "n_reviews": 5,
+      "avg_rating": 4.2,
       "is_partial_week": true
     },
     {
@@ -3553,8 +3567,8 @@
     {
       "app_name": "Finch: Self-Care Pet",
       "week": "2026-11-30T00:00:00.000Z",
-      "n_reviews": 76,
-      "avg_rating": 4.57,
+      "n_reviews": 98,
+      "avg_rating": 4.56,
       "is_partial_week": true
     },
     {
@@ -3784,8 +3798,8 @@
     {
       "app_name": "Duolingo (high-volume control)",
       "week": "2026-11-30T00:00:00.000Z",
-      "n_reviews": 953,
-      "avg_rating": 3.92,
+      "n_reviews": 1331,
+      "avg_rating": 3.89,
       "is_partial_week": true
     },
     {
@@ -3969,14 +3983,7 @@
       "n_reviews": 1,
       "avg_rating": 5.0,
       "is_partial_week": false
-    },
-    {
-      "app_name": "Atoms - from Atomic Habits",
-      "week": "2026-11-30T00:00:00.000Z",
-      "n_reviews": 1,
-      "avg_rating": 3.0,
-      "is_partial_week": true
     }
   ],
-  "generated_at": "2026-12-05T21:24:17Z"
+  "generated_at": "2026-12-11T04:58:17Z"
 }
