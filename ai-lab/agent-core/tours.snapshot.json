@@ -1,4 +1,116 @@
 {
+  "6775637573": {
+    "tour": {
+      "appId": 6775637573,
+      "name": "Learn English: Pronunciation",
+      "version": "2.8.0",
+      "tourKey": "6775637573:2.8.0:49734f70ffff",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/70/99/0e/70990e26-fa6d-ca43-3040-278723d97720/01-learn.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/56/c8/89/56c88981-d0d7-b285-1c58-19ac307ea09c/03-favorites.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/80/6b/c6/806bc646-0171-ba7c-419f-2ffc588c4e79/04-settings.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1c/3a/e2/1c3ae273-a133-bcbf-7a35-16d5ddcab4b8/02-practice.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "74e00d78b8008d0b009ae7a3e5d08840df53ab75137f136e1b511da64b26dd39",
+        "7bb215b9b91eae868ced0dc57f4ab6327abcb44254d392081b325793f1a94cb5",
+        "82705019a390f6c943b2c7c2ac4d5e60d765c2eac015077fac132064f8c2c242",
+        "0d7d12b7914981cde47051ea0d571df7e64689578dc229ffc0802f48fd49a922"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            428,
+            154,
+            565,
+            498
+          ],
+          "label": "Alphabet Lesson Card",
+          "quote": "Alphabet, Numbers, Colors, Animals, Food & Drink, Fruits & Vegetables, Family, Body, Days & Months, Time & Weather, Common Phrases, Jobs, Clothes, House & Home, Places Around Town, Transportation, School & Study, Nature, Sports & Hobbies, Action Verbs, Feelings, Opposites, Health, Shopping, Travel, Phone & Computer, Kitchen & Cooking, Daily Routine and Directions — plus the fourteen pronunciation lessons"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            341,
+            154,
+            374,
+            856
+          ],
+          "label": "Favorites Header",
+          "quote": "Star any lesson word to save it to Favorites and come back to it"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            386,
+            154,
+            449,
+            856
+          ],
+          "label": "Apple Word Card",
+          "quote": "IPA phonetic notation on all 599 word cards (566 different words"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            341,
+            154,
+            531,
+            856
+          ],
+          "label": "Voice Selection Panel",
+          "quote": "why you can switch between American, British, Australian and Indian English voices in Settings"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            540,
+            154,
+            675,
+            856
+          ],
+          "label": "Speech Speed Slider",
+          "quote": "why you can slow the speech right down when a word is hard"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            424,
+            154,
+            500,
+            856
+          ],
+          "label": "Mixed Quiz Card",
+          "quote": "Listening quiz — hear a word, pick it from four"
+        }
+      ],
+      "dropped": {
+        "count": 2,
+        "reasons": {
+          "duplicate": 2
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3676,
+      "promptTokenCount": 6027,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 823,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
   "6776318136": {
     "tour": {
       "appId": 6776318136,
@@ -109,123 +221,6 @@
       "thoughtsTokenCount": 925,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
-  "6775637573": {
-    "tour": {
-      "appId": 6775637573,
-      "name": "Learn English: Pronunciation",
-      "version": "2.7.0",
-      "tourKey": "6775637573:2.7.0:49734f70ffff",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/70/99/0e/70990e26-fa6d-ca43-3040-278723d97720/01-learn.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/56/c8/89/56c88981-d0d7-b285-1c58-19ac307ea09c/03-favorites.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/80/6b/c6/806bc646-0171-ba7c-419f-2ffc588c4e79/04-settings.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1c/3a/e2/1c3ae273-a133-bcbf-7a35-16d5ddcab4b8/02-practice.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "74e00d78b8008d0b009ae7a3e5d08840df53ab75137f136e1b511da64b26dd39",
-        "7bb215b9b91eae868ced0dc57f4ab6327abcb44254d392081b325793f1a94cb5",
-        "82705019a390f6c943b2c7c2ac4d5e60d765c2eac015077fac132064f8c2c242",
-        "0d7d12b7914981cde47051ea0d571df7e64689578dc229ffc0802f48fd49a922"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            427,
-            153,
-            567,
-            498
-          ],
-          "label": "Alphabet Lesson Card",
-          "quote": "Alphabet, Numbers, Colors, Animals, Food & Drink, Family"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            342,
-            153,
-            373,
-            854
-          ],
-          "label": "Favorites Header",
-          "quote": "Save any word to Favorites and come back to it"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            386,
-            153,
-            452,
-            854
-          ],
-          "label": "Apple Word Card",
-          "quote": "IPA phonetic notation on all 361 words"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            342,
-            153,
-            533,
-            854
-          ],
-          "label": "Voice Selection Panel",
-          "quote": "switch between American, British, Australian and Indian English voices in Settings"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            541,
-            153,
-            676,
-            854
-          ],
-          "label": "Speech Speed Panel",
-          "quote": "you can slow the speech right down when a word is hard"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            427,
-            153,
-            501,
-            854
-          ],
-          "label": "Mixed Quiz Card",
-          "quote": "Listening quiz — hear a word, pick it from four"
-        }
-      ],
-      "dropped": {
-        "count": 2,
-        "reasons": {
-          "duplicate": 2
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 4374,
-      "promptTokenCount": 5658,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 568,
-      "thoughtsTokenCount": 0,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6775637573:2.5.0:a90cc77f63fc",
-        "version": "2.5.0",
-        "on": "2026-12-01"
-      }
     }
   },
   "6792765641": {
@@ -352,112 +347,6 @@
       "carriedFrom": {
         "tourKey": "6792765641:1.3:a6ee7db8d326",
         "version": "1.3",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6811386431": {
-    "tour": {
-      "appId": 6811386431,
-      "name": "Clean Sheet PDF",
-      "version": "1.0.1",
-      "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/63/20/88/63208832-773d-94a6-46b6-f42f4aea40ff/04-privacy.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5b/a1/cc/5ba1cce8-88fa-0794-99bd-414e578cdffb/02-reader.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/41/bc/f541bcf3-743b-b51e-a691-9d6aada3c820/01-library.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c3/f0/55/c3f055c6-0784-d104-5e4f-10f42b5dbebb/03-redact.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "0bc0e9724c85fe26abec422e26cfdf35e7893d3be3e412fdc30a11fed4a687a6",
-        "baeb3b3e206c2137a77ebc5602324ecf3b2229cb1bf97bbf4871bbbf4a338443",
-        "785cd7b7c2efa545701a93a85aca07393e460cb98d85683c251f97370f900322",
-        "e84281c46aa1a875a1af43bcba87922dc757b4c67b5f8122adb2f865a2c57a06"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            164,
-            45,
-            381,
-            954
-          ],
-          "label": "Privacy settings",
-          "quote": "There is no networking code in this app"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            520,
-            45,
-            788,
-            954
-          ],
-          "label": "Redaction explanation",
-          "quote": "A redacted page becomes an image, so its text is no longer searchable or selectable"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            124,
-            0,
-            715,
-            1000
-          ],
-          "label": "PDF document view",
-          "quote": "Read PDFs, with smooth scrolling, pinch zoom and text selection"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            87,
-            691,
-            131,
-            954
-          ],
-          "label": "Save Copy button",
-          "quote": "Before it saves, the app re-reads its own output and refuses to hand you a document it cannot prove came out clean"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            347,
-            78,
-            382,
-            570
-          ],
-          "label": "Redacted text lines",
-          "quote": "Redact — mark anything and it is removed, not covered"
-        }
-      ],
-      "dropped": {
-        "count": 3,
-        "reasons": {
-          "removed in review": 3
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 11900,
-      "promptTokenCount": 5417,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 639,
-      "thoughtsTokenCount": 1794,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6811386431:1.0:07df842467a5",
-        "version": "1.0",
         "on": "2026-12-01"
       }
     }
@@ -617,6 +506,459 @@
       "carriedFrom": {
         "tourKey": "6778971932:1.1:105f4264a25d",
         "version": "1.1",
+        "on": "2026-12-01"
+      }
+    }
+  },
+  "6811386431": {
+    "tour": {
+      "appId": 6811386431,
+      "name": "Clean Sheet PDF",
+      "version": "1.0.1",
+      "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/63/20/88/63208832-773d-94a6-46b6-f42f4aea40ff/04-privacy.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5b/a1/cc/5ba1cce8-88fa-0794-99bd-414e578cdffb/02-reader.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/41/bc/f541bcf3-743b-b51e-a691-9d6aada3c820/01-library.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c3/f0/55/c3f055c6-0784-d104-5e4f-10f42b5dbebb/03-redact.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "0bc0e9724c85fe26abec422e26cfdf35e7893d3be3e412fdc30a11fed4a687a6",
+        "baeb3b3e206c2137a77ebc5602324ecf3b2229cb1bf97bbf4871bbbf4a338443",
+        "785cd7b7c2efa545701a93a85aca07393e460cb98d85683c251f97370f900322",
+        "e84281c46aa1a875a1af43bcba87922dc757b4c67b5f8122adb2f865a2c57a06"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            164,
+            45,
+            381,
+            954
+          ],
+          "label": "Privacy settings",
+          "quote": "There is no networking code in this app"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            520,
+            45,
+            788,
+            954
+          ],
+          "label": "Redaction explanation",
+          "quote": "A redacted page becomes an image, so its text is no longer searchable or selectable"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            124,
+            0,
+            715,
+            1000
+          ],
+          "label": "PDF document view",
+          "quote": "Read PDFs, with smooth scrolling, pinch zoom and text selection"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            87,
+            691,
+            131,
+            954
+          ],
+          "label": "Save Copy button",
+          "quote": "Before it saves, the app re-reads its own output and refuses to hand you a document it cannot prove came out clean"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            347,
+            78,
+            382,
+            570
+          ],
+          "label": "Redacted text lines",
+          "quote": "Redact — mark anything and it is removed, not covered"
+        }
+      ],
+      "dropped": {
+        "count": 3,
+        "reasons": {
+          "removed in review": 3
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 11900,
+      "promptTokenCount": 5417,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 639,
+      "thoughtsTokenCount": 1794,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
+      "carriedFrom": {
+        "tourKey": "6811386431:1.0:07df842467a5",
+        "version": "1.0",
+        "on": "2026-12-01"
+      }
+    }
+  },
+  "6806631158": {
+    "tour": {
+      "appId": 6806631158,
+      "name": "Homefolio: Home Inventory",
+      "version": "1.0.1",
+      "tourKey": "6806631158:1.0.1:fe9980a575bf",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c2/cd/c1/c2cdc130-b765-79f1-4a93-10a2286dd510/05-settings.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3d/7a/c8/3d7ac8cf-68fe-7ad9-7ea6-80b6cb11466f/04-warranty.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/09/2e/4f/092e4f01-fd17-30ce-2774-1529b301ab52/03-report.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/18/79/f5187964-2d4c-ad8a-0ba6-3b4b5f20efc6/02-items.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "3a02c9665ceb3186e2b721b0d7f4c4c5f2b2de8d5cc3871c1b8269ffb3cb6bff",
+        "ea5f6e7d6e23ab6a65664211495c7b07b2e335f083a33ca28ed001a3802dfafa",
+        "7e2be2b25ea3cda8658e4e046e34a60287d1a0b8928954d1c65053317c29c34e",
+        "e2f684bd8c2a6725f764dd4293af6956145905ea4a5faac132267981e199385a"
+      ],
+      "callouts": [
+        {
+          "shot": 1,
+          "box_2d": [
+            191,
+            32,
+            278,
+            974
+          ],
+          "label": "Warranty Status",
+          "quote": "Record warranty end dates and see what's active, expiring soon, or expired"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            341,
+            32,
+            497,
+            974
+          ],
+          "label": "Warranty Reminders",
+          "quote": "Optional local reminders before a warranty runs out"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            191,
+            32,
+            548,
+            974
+          ],
+          "label": "Personal Property Inventory",
+          "quote": "Export a Personal Property Inventory PDF: cover summary, room-by-room schedule, and a photo appendix"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            552,
+            32,
+            690,
+            974
+          ],
+          "label": "Report Scope",
+          "quote": "Export the whole home, a single room, only high-value items, or a worksheet of what's still missing"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            293,
+            335,
+            329,
+            966
+          ],
+          "label": "Missing Details Filters",
+          "quote": "See at a glance how many items still need a photo, a value, or a receipt"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            403,
+            32,
+            490,
+            928
+          ],
+          "label": "Item Details",
+          "quote": "Every item can hold photos, a description, brand, model, serial number, quantity, and condition"
+        }
+      ],
+      "dropped": {
+        "count": 2,
+        "reasons": {
+          "removed in review": 2
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 12972,
+      "promptTokenCount": 5662,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 653,
+      "thoughtsTokenCount": 1522,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
+      "carriedFrom": {
+        "tourKey": "6806631158:1.0:69fdc2d8673c",
+        "version": "1.0",
+        "on": "2026-12-01"
+      }
+    }
+  },
+  "6772803398": {
+    "tour": {
+      "appId": 6772803398,
+      "name": "Three in a Row Duel",
+      "version": "2.1.1",
+      "tourKey": "6772803398:2.1.1:35dd302b951c",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b0/3a/c2/b03ac2bc-1271-8e7e-9dd8-b55bd4c2e77e/01-play.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/15/66/1a/15661af3-3a70-9e53-1b79-48b2b5410ccc/02-leaderboard.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d3/57/5a/d3575a7d-13be-113c-437a-25e09e49dec9/03-players.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "95207f79c38e8032ec798c20bb9c21f97ddde8f62973237885a157eb912bf504",
+        "411a53ae9046e0b31178c4b8f64d36a3efb47e0fa5376b27757be96768bdeae7",
+        "ef9463128dde5d75b0c21c74cb949049c270a452809f9935747733cb6cc4ebc7"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            163,
+            44,
+            228,
+            954
+          ],
+          "label": "Game Mode Selection",
+          "quote": "vs Computer — pick a difficulty and see how you stack up"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            456,
+            44,
+            667,
+            954
+          ],
+          "label": "Computer Difficulties",
+          "quote": "Easy — plays at random, perfect for younger kids"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            176,
+            44,
+            230,
+            954
+          ],
+          "label": "Include Computer Toggle",
+          "quote": "See who's actually the household champion"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            290,
+            44,
+            442,
+            954
+          ],
+          "label": "Leaderboard Standings",
+          "quote": "Track wins, losses, draws, total games, and win rate per player"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            218,
+            44,
+            358,
+            954
+          ],
+          "label": "People List",
+          "quote": "Add a real name for each person who plays"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "removed in review": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 11964,
+      "promptTokenCount": 4303,
+      "imageTokens": 3234,
+      "candidatesTokenCount": 470,
+      "thoughtsTokenCount": 1695,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
+      "carriedFrom": {
+        "tourKey": "6772803398:2.1:0d3006ee8c4f",
+        "version": "2.1",
+        "on": "2026-12-01"
+      }
+    }
+  },
+  "6776927520": {
+    "tour": {
+      "appId": 6776927520,
+      "name": "Job Trail Applications",
+      "version": "1.6.3",
+      "tourKey": "6776927520:1.6.3:3432831fbcf4",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ec/ee/86/ecee86e1-4fae-fadb-c390-5f0c5793adbd/02-detail.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3d/9a/31/3d9a31ac-b149-1ed4-1e93-7724f85898f5/03-add.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ad/52/28/ad5228cd-9095-c73f-a5de-77985c803831/01-list.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/23/70/18/2370187e-1f35-cabe-4d07-d275281d999c/04-filter.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "4bc53ca7d0f90eb4b3643ecf7258117188fa54aa825c42c17a8e08ceed72b0f0",
+        "f733c3df5c6fdc9e028f0c7778e940ec5672bde1f80374a1cbe1ed3e77dfcea8",
+        "5d1734481ea25cdd404861fde4c63388ff8546205a45675f9bb39359b6f470a8",
+        "8dd59cf28ec6fac8ad536349019f989e8de8009dd623385b9eed121b0c2853ff"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            425,
+            45,
+            642,
+            954
+          ],
+          "label": "Application details",
+          "quote": "See how long ago you applied to each role"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            701,
+            45,
+            801,
+            954
+          ],
+          "label": "Notes section",
+          "quote": "Notes for recruiters, salary ranges, and next steps"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            184,
+            45,
+            349,
+            954
+          ],
+          "label": "Job details input",
+          "quote": "Log every application: company, role, location, date applied, and the posting URL"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            705,
+            45,
+            803,
+            954
+          ],
+          "label": "Notes input",
+          "quote": "Notes for recruiters, salary ranges, and next steps"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            189,
+            82,
+            219,
+            954
+          ],
+          "label": "Status filters",
+          "quote": "Color-coded status badges and one-tap filters to focus your pipeline"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            920,
+            63,
+            971,
+            937
+          ],
+          "label": "Search bar",
+          "quote": "Search across companies, roles, and locations"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            189,
+            456,
+            219,
+            775
+          ],
+          "label": "Interviewing filter",
+          "quote": "Filter to just your active interviews or open offers"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "removed in review": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 12513,
+      "promptTokenCount": 5293,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 612,
+      "thoughtsTokenCount": 1108,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
+      "carriedFrom": {
+        "tourKey": "6776927520:1.6:cb9f83d25bce",
+        "version": "1.6",
         "on": "2026-12-01"
       }
     }
@@ -865,353 +1207,6 @@
       "carriedFrom": {
         "tourKey": "6782749406:1.5:0f499d949710",
         "version": "1.5",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6776927520": {
-    "tour": {
-      "appId": 6776927520,
-      "name": "Job Trail Applications",
-      "version": "1.6.3",
-      "tourKey": "6776927520:1.6.3:3432831fbcf4",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ec/ee/86/ecee86e1-4fae-fadb-c390-5f0c5793adbd/02-detail.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3d/9a/31/3d9a31ac-b149-1ed4-1e93-7724f85898f5/03-add.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ad/52/28/ad5228cd-9095-c73f-a5de-77985c803831/01-list.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/23/70/18/2370187e-1f35-cabe-4d07-d275281d999c/04-filter.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "4bc53ca7d0f90eb4b3643ecf7258117188fa54aa825c42c17a8e08ceed72b0f0",
-        "f733c3df5c6fdc9e028f0c7778e940ec5672bde1f80374a1cbe1ed3e77dfcea8",
-        "5d1734481ea25cdd404861fde4c63388ff8546205a45675f9bb39359b6f470a8",
-        "8dd59cf28ec6fac8ad536349019f989e8de8009dd623385b9eed121b0c2853ff"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            425,
-            45,
-            642,
-            954
-          ],
-          "label": "Application details",
-          "quote": "See how long ago you applied to each role"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            701,
-            45,
-            801,
-            954
-          ],
-          "label": "Notes section",
-          "quote": "Notes for recruiters, salary ranges, and next steps"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            184,
-            45,
-            349,
-            954
-          ],
-          "label": "Job details input",
-          "quote": "Log every application: company, role, location, date applied, and the posting URL"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            705,
-            45,
-            803,
-            954
-          ],
-          "label": "Notes input",
-          "quote": "Notes for recruiters, salary ranges, and next steps"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            189,
-            82,
-            219,
-            954
-          ],
-          "label": "Status filters",
-          "quote": "Color-coded status badges and one-tap filters to focus your pipeline"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            920,
-            63,
-            971,
-            937
-          ],
-          "label": "Search bar",
-          "quote": "Search across companies, roles, and locations"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            189,
-            456,
-            219,
-            775
-          ],
-          "label": "Interviewing filter",
-          "quote": "Filter to just your active interviews or open offers"
-        }
-      ],
-      "dropped": {
-        "count": 1,
-        "reasons": {
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 12513,
-      "promptTokenCount": 5293,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 612,
-      "thoughtsTokenCount": 1108,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6776927520:1.6:cb9f83d25bce",
-        "version": "1.6",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6772803398": {
-    "tour": {
-      "appId": 6772803398,
-      "name": "Three in a Row Duel",
-      "version": "2.1.1",
-      "tourKey": "6772803398:2.1.1:35dd302b951c",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b0/3a/c2/b03ac2bc-1271-8e7e-9dd8-b55bd4c2e77e/01-play.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/15/66/1a/15661af3-3a70-9e53-1b79-48b2b5410ccc/02-leaderboard.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d3/57/5a/d3575a7d-13be-113c-437a-25e09e49dec9/03-players.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "95207f79c38e8032ec798c20bb9c21f97ddde8f62973237885a157eb912bf504",
-        "411a53ae9046e0b31178c4b8f64d36a3efb47e0fa5376b27757be96768bdeae7",
-        "ef9463128dde5d75b0c21c74cb949049c270a452809f9935747733cb6cc4ebc7"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            163,
-            44,
-            228,
-            954
-          ],
-          "label": "Game Mode Selection",
-          "quote": "vs Computer — pick a difficulty and see how you stack up"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            456,
-            44,
-            667,
-            954
-          ],
-          "label": "Computer Difficulties",
-          "quote": "Easy — plays at random, perfect for younger kids"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            176,
-            44,
-            230,
-            954
-          ],
-          "label": "Include Computer Toggle",
-          "quote": "See who's actually the household champion"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            290,
-            44,
-            442,
-            954
-          ],
-          "label": "Leaderboard Standings",
-          "quote": "Track wins, losses, draws, total games, and win rate per player"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            218,
-            44,
-            358,
-            954
-          ],
-          "label": "People List",
-          "quote": "Add a real name for each person who plays"
-        }
-      ],
-      "dropped": {
-        "count": 1,
-        "reasons": {
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 11964,
-      "promptTokenCount": 4303,
-      "imageTokens": 3234,
-      "candidatesTokenCount": 470,
-      "thoughtsTokenCount": 1695,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6772803398:2.1:0d3006ee8c4f",
-        "version": "2.1",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6806631158": {
-    "tour": {
-      "appId": 6806631158,
-      "name": "Homefolio: Home Inventory",
-      "version": "1.0.1",
-      "tourKey": "6806631158:1.0.1:fe9980a575bf",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c2/cd/c1/c2cdc130-b765-79f1-4a93-10a2286dd510/05-settings.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3d/7a/c8/3d7ac8cf-68fe-7ad9-7ea6-80b6cb11466f/04-warranty.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/09/2e/4f/092e4f01-fd17-30ce-2774-1529b301ab52/03-report.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/18/79/f5187964-2d4c-ad8a-0ba6-3b4b5f20efc6/02-items.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "3a02c9665ceb3186e2b721b0d7f4c4c5f2b2de8d5cc3871c1b8269ffb3cb6bff",
-        "ea5f6e7d6e23ab6a65664211495c7b07b2e335f083a33ca28ed001a3802dfafa",
-        "7e2be2b25ea3cda8658e4e046e34a60287d1a0b8928954d1c65053317c29c34e",
-        "e2f684bd8c2a6725f764dd4293af6956145905ea4a5faac132267981e199385a"
-      ],
-      "callouts": [
-        {
-          "shot": 1,
-          "box_2d": [
-            191,
-            32,
-            278,
-            974
-          ],
-          "label": "Warranty Status",
-          "quote": "Record warranty end dates and see what's active, expiring soon, or expired"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            341,
-            32,
-            497,
-            974
-          ],
-          "label": "Warranty Reminders",
-          "quote": "Optional local reminders before a warranty runs out"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            191,
-            32,
-            548,
-            974
-          ],
-          "label": "Personal Property Inventory",
-          "quote": "Export a Personal Property Inventory PDF: cover summary, room-by-room schedule, and a photo appendix"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            552,
-            32,
-            690,
-            974
-          ],
-          "label": "Report Scope",
-          "quote": "Export the whole home, a single room, only high-value items, or a worksheet of what's still missing"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            293,
-            335,
-            329,
-            966
-          ],
-          "label": "Missing Details Filters",
-          "quote": "See at a glance how many items still need a photo, a value, or a receipt"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            403,
-            32,
-            490,
-            928
-          ],
-          "label": "Item Details",
-          "quote": "Every item can hold photos, a description, brand, model, serial number, quantity, and condition"
-        }
-      ],
-      "dropped": {
-        "count": 2,
-        "reasons": {
-          "removed in review": 2
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 12972,
-      "promptTokenCount": 5662,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 653,
-      "thoughtsTokenCount": 1522,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6806631158:1.0:69fdc2d8673c",
-        "version": "1.0",
         "on": "2026-12-01"
       }
     }
