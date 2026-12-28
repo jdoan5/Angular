@@ -76,7 +76,7 @@ streams a live tour) and `trap.mjs` (GET only, never a model call).
 ### Review Radar, and saying how old it is
 
 Review Radar is my Databricks lakehouse (bronze → silver → gold) of App Store
-reviews for five habit apps that my Apple Watch habit tracker Streak Rings
+reviews for five habit apps that my habit tracker Streak Rings
 competes with, plus Duolingo as a high-volume control. A GitHub Action exports
 its gold aggregates as JSON daily while the free Databricks workspace is
 awake; the Analyst reads that file, so the lakehouse never has to be awake to
@@ -242,9 +242,9 @@ and at least 3 iPad ones (`tourShots` in `tours.mjs`). They are fetched at
 reviewed entries are unchanged), the status-bar cutoff is 30 on the 0-1000
 grid instead of 60, and a tour never carries across a change of device.
 
-Left out on purpose: Streak Rings, whose store screenshots show an iPhone UI
-while its description says it is made only for Apple Watch (hidden until the
-listing is fixed), and Mac-only listings.
+Left out on purpose: Offside Eye, which replaced Soccer 2026 on the same
+listing while Apple's lookup still returns the World Cup app's iPhone
+screenshots (hidden until it returns the new ones), and Mac-only listings.
 
 The snapshot workflow (from `ai-lab/`):
 

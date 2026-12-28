@@ -96,7 +96,7 @@ export class App implements AfterViewInit {
       // No "daily": the export stalls whenever the Databricks workspace
       // sleeps. The empty state and the trace show the snapshot's date.
       description:
-        "John's apps are too new to have reviews worth analyzing, so this agent studies the market his Apple Watch habit tracker Streak Rings competes in. It reads the gold snapshot of Review Radar, his Databricks lakehouse of App Store reviews for five habit apps, plus their live written reviews. The tools do the math and the agent cites its sources; watch every tool call stream in live.",
+        "John's apps are too new to have reviews worth analyzing, so this agent studies the market his habit tracker Streak Rings competes in. It reads the gold snapshot of Review Radar, his Databricks lakehouse of App Store reviews for five habit apps, plus their live written reviews. The tools do the math and the agent cites its sources; watch every tool call stream in live.",
       // Each starter maps to data that exists today: version drops come from
       // the gold snapshot's rating_by_version, complaints from the live feed,
       // the Finch gap from the overview's written-review vs store averages.

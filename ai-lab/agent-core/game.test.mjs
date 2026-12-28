@@ -46,8 +46,9 @@ const ID = {
   citizenship: 6778971932, jobTrail: 6776927520, tabwise: 6782749406, homefolio: 6806631158,
   budget: 6780275076, medical: 6772649719, streak: 6784836738, duel: 6772803398,
   snake: 6773937059, vietfix: 6796511772, cadets: 6782706983, toehold: 6801322941,
-  soccer: 6776318136, pronunciation: 6775637573, cleanSheet: 6811386431, stderr: 6812832108,
+  offside: 6776318136, pronunciation: 6775637573, cleanSheet: 6811386431, stderr: 6812832108,
   standStudy: 6826496795, salonTurns: 6818628510, moonshield: 6836062485,
+  everyoneIn: 6845745516, webTables: 6846530737, dichGium: 6850832438,
 };
 const appById = new Map(apps.map((a) => [a.appId, a]));
 const missing = Object.entries(ID).filter(([, id]) => !appById.has(id)).map(([k]) => k);
@@ -70,9 +71,11 @@ const RIGHT = [
   ['Cosmic Cadets', ID.cadets], ['cosmic cadets!', ID.cadets], ['Toehold', ID.toehold],
   ['Toehold: Sudoku Explained', ID.toehold],
   // Genre words are generic alone but still name the app inside its title.
-  ['Soccer 2026', ID.soccer], ['Learn English', ID.pronunciation], ['Streak Rings', ID.streak],
+  ['Offside Eye', ID.offside], ['Learn English', ID.pronunciation], ['Streak Rings', ID.streak],
   ['Clean Sheet', ID.cleanSheet], ['Clean Sheet PDF', ID.cleanSheet], ['Stand Study', ID.standStudy],
   ['is it Stderr?', ID.stderr], ['Moonshield', ID.moonshield], ['Salon Turns', ID.salonTurns],
+  ['Everyone In', ID.everyoneIn], ['Pass & Pose', ID.everyoneIn], ['Web Tables', ID.webTables],
+  ['Dịch Giùm', ID.dichGium], ['dich gium', ID.dichGium],
 ];
 for (const [guess, id] of RIGHT) {
   const named = matchGuess(guess, apps);
@@ -107,13 +110,16 @@ const NOTHING = [
   'Moon Muffins', 'is it Moon Muffins?', 'English', 'Budget', 'Classic', 'Home', 'Trail', '2026',
   'in a row', 'to', '',
   // Genre questions: each word is in exactly one title, so without the
-  // stoplist these named (and could win) Toehold, Soccer 2026, US
+  // stoplist these named (and could win) Toehold, the soccer app, US
   // Citizenship, Learn English and Streak Rings.
   'Is it a sudoku app?', 'is it about soccer?', 'Is it a citizenship app?',
   'is it a pronunciation app?', 'does it keep a streak?',
   // Same for the words Clean Sheet PDF and Stand Study brought in.
   'Is it a PDF app?', 'is it a study app?', 'is it something to study?', 'does it help you stand?',
   'is it clean?', 'is it a sheet?', 'PDF', 'Study', 'Stand', 'Clean', 'Sheet',
+  // And for Offside Eye, Everyone In, Web Tables and Dịch Giùm Translator.
+  'is it about offside?', 'does it train your eye?', 'is it for everyone?', 'does it need a group?',
+  'does it edit a photo?', 'does it work on the web?', 'does it make tables?', 'is it a translator?',
 ];
 for (const guess of NOTHING) ok(matchGuess(guess, apps).length === 0, `"${guess}" names no app`);
 const toeholds = await checkGuess({ name: 'Toeholds are fun' }, { state: secretState(ID.toehold) });
@@ -195,7 +201,7 @@ for (const a of apps) {
   //
   // Scoped to the description on purpose. The metadata lines above it are
   // generated from constants and store fields, where a name word can appear
-  // legitimately — "Soccer 2026: Live Scores" meets `released: June 2026`,
+  // legitimately — "Soccer 2026: Live Scores" met `released: June 2026`,
   // "Price Trail: Drop Alerts" meets `price: free`. Redacting those would leak
   // far MORE than leaving them: `price: [the app name]` announces that the
   // name contains "price". (An inflection like "prices" is not residue either

@@ -29,7 +29,7 @@ for (const k of ['GEMINI_API_KEY', 'GEMINI_AUTH', 'GEMINI_VERTEX', 'GOOGLE_CLOUD
 // ------------------------------------------------------------------ fixtures
 
 const TOEHOLD = 6801322941;
-const STREAK = 6784836738;
+const HIDDEN = 6776318136;   // Offside Eye, in HIDDEN_APPS
 const SNAKE = 6773937059;
 
 // The shape of every screenshot URL in the live catalog on 2026-09-25.
@@ -79,7 +79,7 @@ const appOf = (trackId, trackName, screenshotUrls, { version = '1.0', descriptio
 
 const CATALOG = [
   appOf(TOEHOLD, 'Toehold: Sudoku Explained', TOEHOLD_SHOTS),
-  appOf(STREAK, 'Streak Rings', ['a', 'b', 'c', 'd'].map((n) => shotUrl('streak', n)), { version: '1.0.3' }),
+  appOf(HIDDEN, 'Offside Eye', ['a', 'b', 'c', 'd'].map((n) => shotUrl('offside', n)), { version: '1.0.3' }),
   appOf(SNAKE, 'LCD Classic Snake', ['01-play', '02-leaderboard', '03-players'].map((n) => shotUrl('snake', n)), { version: '1.2' }),
   appOf(111, 'Two Shots Only', ['a', 'b'].map((n) => shotUrl('two', n))),
   { ...appOf(222, 'A Mac App', ['a', 'b', 'c'].map((n) => shotUrl('mac', n))), kind: 'mac-software' },
@@ -172,9 +172,9 @@ test('tourKey is stable, and changes with the version or the screenshot order', 
   assert.notEqual(tourKey(TOEHOLD, '1.0', [shots[1], shots[0], ...shots.slice(2)]), key);
 });
 
-test('HIDDEN_APPS holds Streak Rings and nothing else', () => {
-  assert.deepEqual(Object.keys(HIDDEN_APPS), [String(STREAK)]);
-  assert.equal(isHidden(STREAK), true);
+test('HIDDEN_APPS holds Offside Eye and nothing else', () => {
+  assert.deepEqual(Object.keys(HIDDEN_APPS), [String(HIDDEN)]);
+  assert.equal(isHidden(HIDDEN), true);
   assert.equal(isHidden(TOEHOLD), false);
   assert.equal(isHidden('__proto__'), false);
   assert.ok(Object.isFrozen(HIDDEN_APPS));
@@ -741,7 +741,7 @@ test('snapshot: an entry filed under the wrong app is never served', async () =>
 
 // ------------------------------------------------------ strip, lookup, hidden
 
-test('listTourApps: catalog order, Streak Rings hidden, too few screenshots left out', async () => {
+test('listTourApps: catalog order, Offside Eye hidden, too few screenshots left out', async () => {
   setup({ snapshot: snapshotTour(KEY()) });
   const apps = await listTourApps();
   assert.deepEqual(apps.map((a) => a.appId), [TOEHOLD, SNAKE]);
@@ -766,7 +766,7 @@ test('lookupTour: hit, stale, miss and not-in-tour', async () => {
   assert.deepEqual(await lookupTour(TOEHOLD, null), { state: 'stale', tourKey: KEY() });
   const snake = (await listTourApps())[1];
   assert.deepEqual(await lookupTour(SNAKE, snake.tourKey), { state: 'miss' });
-  assert.deepEqual(await lookupTour(STREAK, 'x'), { state: 'not-in-tour' });
+  assert.deepEqual(await lookupTour(HIDDEN, 'x'), { state: 'not-in-tour' });
   assert.deepEqual(await lookupTour(424242, 'x'), { state: 'not-in-tour' });
   assert.deepEqual(await lookupTour(111, 'x'), { state: 'not-in-tour' }, 'two screenshots is too few');
   assert.deepEqual(await lookupTour(222, 'x'), { state: 'not-in-tour' }, 'Mac apps are not toured');
@@ -775,12 +775,12 @@ test('lookupTour: hit, stale, miss and not-in-tour', async () => {
 test('the hidden app is refused before any fetch or model call', async () => {
   const { fetches } = setup();
   const ai = fakeAI([]);
-  const { error, events } = await run({ appId: STREAK, fresh: true }, ai);
+  const { error, events } = await run({ appId: HIDDEN, fresh: true }, ai);
   assert.equal(error?.code, 'NOT_IN_TOUR');
   assert.deepEqual(events, []);
   assert.equal(fetches.length, 0);
   assert.equal(ai.requests.length, 0);
-  assert.equal(await tourApp(STREAK), null);
+  assert.equal(await tourApp(HIDDEN), null);
 });
 
 test('unknown apps and non-integer ids are refused', async () => {
@@ -1439,10 +1439,10 @@ test('the page frames an iPad tour 3:4 and every other as a phone, at the sizes 
 
 // ------------------------------------------------- live checks (no Gemini key)
 
-test('live: every visible app yields 3-4 valid shots in store order, and Streak Rings is hidden', async () => {
+test('live: every visible app yields 3-4 valid shots in store order, and Offside Eye is hidden', async () => {
   _resetForTests();
   const raw = await catalogApps();
-  assert.ok(raw.some((r) => r.trackId === STREAK), 'Streak Rings is still listed, so hiding it matters');
+  assert.ok(raw.some((r) => r.trackId === HIDDEN), 'Offside Eye is still listed, so hiding it matters');
   assert.ok(Object.isFrozen(raw) && Object.isFrozen(raw[0]) && Object.isFrozen(raw[0].screenshotUrls));
 
   const apps = await listTourApps();
@@ -1457,7 +1457,7 @@ test('live: every visible app yields 3-4 valid shots in store order, and Streak 
   assert.deepEqual(apps.map((a) => a.appId), ios.map((r) => r.trackId),
     'every iOS app but the hidden one is in the tour, in catalog order');
   assert.ok(!apps.some((a) => raw.find((r) => r.trackId === a.appId)?.kind === 'mac-software'), 'no Mac-only listing in the tour');
-  assert.ok(!apps.some((a) => a.appId === STREAK));
+  assert.ok(!apps.some((a) => a.appId === HIDDEN));
   for (const app of apps) {
     const r = raw.find((x) => x.trackId === app.appId);
     assert.ok(app.shots.length >= 3 && app.shots.length <= 4, `${app.name}: ${app.shots.length} shots`);
@@ -1468,7 +1468,7 @@ test('live: every visible app yields 3-4 valid shots in store order, and Streak 
     assert.ok(app.artwork, `${app.name}: artwork passes the URL check`);
     assert.equal(typeof app.hasSnapshot, 'boolean');
   }
-  assert.deepEqual(await lookupTour(STREAK, 'x'), { state: 'not-in-tour' });
+  assert.deepEqual(await lookupTour(HIDDEN, 'x'), { state: 'not-in-tour' });
 });
 
 /** A JPEG's [width, height] from its first SOF segment, or null. */

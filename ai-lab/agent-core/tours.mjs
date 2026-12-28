@@ -68,12 +68,15 @@ export const LIVE_CEILING_MSG =
 const MAX_CACHED_TOURS = 32;
 
 /** Apps left out of the tour entirely: not in the strip, and 400 'not in the
- *  tour' for any GET or POST that names them. Streak Rings: its store
- *  screenshots show an iPhone UI while its description says it is made only
- *  for Apple Watch, so every pin would ground a watch-only claim on an iPhone
- *  screen. Hidden until the listing is fixed. */
+ *  tour' for any GET or POST that names them. Offside Eye: version 2.0
+ *  replaced Soccer 2026 on the same listing, but Apple's lookup still returns
+ *  the World Cup app's iPhone screenshots (checked 2026-12-28; the store page
+ *  shows the new ones), so every pin would ground an offside claim on a group
+ *  table. Hidden until the lookup returns the new screenshots. (Streak Rings
+ *  was hidden here until its 2.0 listing described the iPhone app its
+ *  screenshots show.) */
 export const HIDDEN_APPS = Object.freeze({
-  6784836738: 'Streak Rings: iPhone screenshots on a watch-only listing',
+  6776318136: 'Offside Eye: the lookup still returns Soccer 2026 iPhone screenshots',
 });
 export const isHidden = (appId) => Object.hasOwn(HIDDEN_APPS, String(appId));
 

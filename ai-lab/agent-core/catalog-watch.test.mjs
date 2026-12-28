@@ -42,7 +42,7 @@ after(() => { globalThis.fetch = realFetch; });
 const TOEHOLD = 6801322941;
 const CADETS = 6782706983;
 const SNAKE = 6773937059;
-const STREAK = 6784836738;   // in HIDDEN_APPS
+const HIDDEN = 6776318136;   // Offside Eye, in HIDDEN_APPS
 const SALON = 6818628510;
 const NEWAPP = 6900000001;
 const QUOKKA = 6900000002;
@@ -76,7 +76,7 @@ const BASE = [
   listing(TOEHOLD, 'Toehold: Sudoku Explained'),
   listing(CADETS, 'Cosmic Cadets'),
   listing(SNAKE, 'LCD Classic Snake'),
-  listing(STREAK, 'Streak Rings'),
+  listing(HIDDEN, 'Offside Eye'),
 ];
 const noteOf = (a, note = 'An app for people who like apps, on iPhone and iPad') => ({ name: a.trackName, appId: a.trackId, note });
 const NOTES = BASE.map((a) => noteOf(a));
@@ -139,13 +139,13 @@ beforeEach(() => {
 
 // ------------------------------------------------------------------ the baseline
 
-test('a catalog the lab is up to date with is clean (exit 0), Streak Rings hidden is info only', async () => {
+test('a catalog the lab is up to date with is clean (exit 0), Offside Eye hidden is info only', async () => {
   const r = await watch();
   assert.equal(r.status, 'clean');
   assert.equal(exitCodeFor(r), 0);
   assert.deepEqual(r.errors, []);
   assert.deepEqual(drift(r), []);
-  const [hidden] = about(r, 'tours', STREAK);
+  const [hidden] = about(r, 'tours', HIDDEN);
   assert.equal(hidden.severity, 'info');
   assert.match(hidden.item, /hidden \(HIDDEN_APPS/);
   assert.equal(r.date, '2026-12-02');
@@ -361,7 +361,7 @@ test('a release without a reviewed tour: --carry when the pictures and quotes st
     const id = Number(/\/(\d+)b-0000/.exec(url)?.[1]);
     return id === SNAKE && i === 1 ? 'a new picture' : `${id}-${i}`;
   };
-  const r = await watch({ apps, snapshot, stamps: stampsOf(apps), starters: [TOEHOLD, SNAKE, STREAK] });
+  const r = await watch({ apps, snapshot, stamps: stampsOf(apps), starters: [TOEHOLD, SNAKE, HIDDEN] });
   assert.equal(r.status, 'drift');
   assert.deepEqual(r.errors, []);
 
@@ -376,7 +376,7 @@ test('a release without a reviewed tour: --carry when the pictures and quotes st
   assert.match(live.fix, /review every callout/);
   // The starter chip that opens it is its own item; so is one naming a hidden app.
   assert.match(starter.item, /tour starter chip opens an app without a reviewed tour/);
-  assert.match(about(r, 'tours', STREAK).find((f) => f.severity === 'drift').item, /starter chip names an app that is not in the tour/);
+  assert.match(about(r, 'tours', HIDDEN).find((f) => f.severity === 'drift').item, /starter chip names an app that is not in the tour/);
   assert.deepEqual(about(r, 'tours', TOEHOLD), []);
 });
 
@@ -662,7 +662,7 @@ test('sync: drift and no open issue creates the label, then one labelled issue',
     assert.match(issue.body, /- \[ \] \*\*Quokka Ledger\*\* \(6900000002\): classify title word "ledger"/);
     assert.match(issue.body, /  Fix: in `agent-core\/game\.mjs`, add "ledger" to GENERIC_WORDS/);
     assert.match(issue.body, /List last changed 2026-12-02 by \[this run\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/123\)/);
-    assert.doesNotMatch(issue.body, /Streak Rings/, 'info items stay out of the issue');
+    assert.doesNotMatch(issue.body, /Offside Eye/, 'info items stay out of the issue');
   });
 });
 

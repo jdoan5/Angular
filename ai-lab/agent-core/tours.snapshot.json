@@ -3,8 +3,8 @@
     "tour": {
       "appId": 6775637573,
       "name": "Learn English: Pronunciation",
-      "version": "2.8.0",
-      "tourKey": "6775637573:2.8.0:49734f70ffff",
+      "version": "3.0.0",
+      "tourKey": "6775637573:3.0.0:49734f70ffff",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/70/99/0e/70990e26-fa6d-ca43-3040-278723d97720/01-learn.png/600x1300bb.jpg"
@@ -29,43 +29,32 @@
         {
           "shot": 0,
           "box_2d": [
-            428,
-            154,
-            565,
+            427,
+            153,
+            567,
             498
           ],
           "label": "Alphabet Lesson Card",
-          "quote": "Alphabet, Numbers, Colors, Animals, Food & Drink, Fruits & Vegetables, Family, Body, Days & Months, Time & Weather, Common Phrases, Jobs, Clothes, House & Home, Places Around Town, Transportation, School & Study, Nature, Sports & Hobbies, Action Verbs, Feelings, Opposites, Health, Shopping, Travel, Phone & Computer, Kitchen & Cooking, Daily Routine and Directions — plus the fourteen pronunciation lessons"
+          "quote": "Twenty-nine everyday topics, from Alphabet, Numbers and Family"
         },
         {
           "shot": 1,
           "box_2d": [
-            341,
-            154,
-            374,
-            856
+            398,
+            674,
+            434,
+            743
           ],
-          "label": "Favorites Header",
-          "quote": "Star any lesson word to save it to Favorites and come back to it"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            386,
-            154,
-            449,
-            856
-          ],
-          "label": "Apple Word Card",
-          "quote": "IPA phonetic notation on all 599 word cards (566 different words"
+          "label": "Listen Button",
+          "quote": "A real example sentence, and you can replay it as often as you like"
         },
         {
           "shot": 2,
           "box_2d": [
-            341,
-            154,
-            531,
-            856
+            342,
+            153,
+            535,
+            854
           ],
           "label": "Voice Selection Panel",
           "quote": "why you can switch between American, British, Australian and Indian English voices in Settings"
@@ -73,152 +62,41 @@
         {
           "shot": 2,
           "box_2d": [
-            540,
-            154,
-            675,
-            856
+            542,
+            153,
+            676,
+            854
           ],
           "label": "Speech Speed Slider",
-          "quote": "why you can slow the speech right down when a word is hard"
+          "quote": "why you can slow the speech down"
         },
         {
           "shot": 3,
           "box_2d": [
-            424,
-            154,
-            500,
-            856
+            359,
+            155,
+            383,
+            471
           ],
-          "label": "Mixed Quiz Card",
-          "quote": "Listening quiz — hear a word, pick it from four"
+          "label": "Train Your Ear Section",
+          "quote": "Hear a word, pick the one you heard: harder than it looks, and it trains your ear"
         }
       ],
       "dropped": {
-        "count": 2,
+        "count": 3,
         "reasons": {
-          "duplicate": 2
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 3676,
-      "promptTokenCount": 6027,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 823,
-      "thoughtsTokenCount": 0,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
-  "6776318136": {
-    "tour": {
-      "appId": 6776318136,
-      "name": "Soccer 2026: Live Scores",
-      "version": "1.1",
-      "tourKey": "6776318136:1.1:e828706d0d66",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b3/a8/de/b3a8deee-6c26-092a-0ee0-11a53773d508/04-teams.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/38/41/21/384121ae-2fc5-a37b-9f6b-431af0fdfa26/02-groups.PNG/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c5/cc/53/c5cc53d7-9951-3e2e-975e-0cdad64e8187/01-schedule.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/77/54/ec/7754ec3a-28c1-079e-0e2f-5b7ce7651ac1/03_bracket.PNG/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "825dad44df3da46ffcd04fa10345242f4fc0ac9dbedde5a31fa3bd3a5ab230ea",
-        "f9e679dacca10d6554f6187b02ea72809ced4eca31967c3095c1cd8730965d61",
-        "cfe4f4ef214a3b4da895a6c3b98e9682a89901f878722fb1c7d3e410da59f826",
-        "2a785d712b522c37701ef6609bd333fac0b43c3f3aac5c37ecbe13a88fff7331"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            281,
-            45,
-            514,
-            954
-          ],
-          "label": "Every team built in, by group",
-          "quote": "The complete schedule, teams, groups, and bracket are built in"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            889,
-            811,
-            911,
-            858
-          ],
-          "label": "Star team button",
-          "quote": "Star teams and matches to follow the ones you care about"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            221,
-            45,
-            569,
-            954
-          ],
-          "label": "Group A table",
-          "quote": "All 12 group tables with up-to-the-minute standings"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            303,
-            45,
-            480,
-            954
-          ],
-          "label": "Daily match schedule",
-          "quote": "Full schedule of all 104 matches, grouped by day, in your local time zone"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            339,
-            825,
-            355,
-            861
-          ],
-          "label": "Followed match, kept on your iPhone",
-          "quote": "The teams and matches you follow stay on your iPhone"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            139,
-            36,
-            914,
-            910
-          ],
-          "label": "Knockout bracket",
-          "quote": "Knockout bracket from the Round of 32 to the Final"
-        }
-      ],
-      "dropped": {
-        "count": 2,
-        "reasons": {
+          "duplicate": 1,
           "removed in review": 2
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 9791,
-      "promptTokenCount": 5393,
+      "ms": 2804,
+      "promptTokenCount": 5827,
       "imageTokens": 4312,
-      "candidatesTokenCount": 581,
-      "thoughtsTokenCount": 925,
+      "candidatesTokenCount": 589,
+      "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
@@ -227,8 +105,8 @@
     "tour": {
       "appId": 6792765641,
       "name": "Price Trail: Drop Alerts",
-      "version": "1.3.2",
-      "tourKey": "6792765641:1.3.2:8e6b72da6bbd",
+      "version": "2.0",
+      "tourKey": "6792765641:2.0:8e6b72da6bbd",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e1/a2/bd/e1a2bd38-65df-a5ea-e5df-161f4cc73b44/03-add.png/600x1300bb.jpg"
@@ -345,18 +223,161 @@
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH",
       "carriedFrom": {
-        "tourKey": "6792765641:1.3:a6ee7db8d326",
-        "version": "1.3",
-        "on": "2026-12-01"
+        "tourKey": "6792765641:1.3.2:8e6b72da6bbd",
+        "version": "1.3.2",
+        "on": "2026-12-28"
       }
+    }
+  },
+  "6784836738": {
+    "tour": {
+      "appId": 6784836738,
+      "name": "Streak Rings",
+      "version": "2.0",
+      "tourKey": "6784836738:2.0:c2fefcf7725b",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5c/11/92/5c119239-c38c-2694-3c68-7f77c2d9a047/02-detail.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/30/8f/46/308f466f-b2b0-b58d-505f-e9b5284df73d/04-new-habit.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ea/92/43/ea9243d7-d3f3-fc02-418f-d42d1d79cc22/01-today.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c6/dc/20/c6dc2058-6725-2b2c-a7c4-5fe0ffd84b62/03-habits.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "03f2c410c4c9e3541b63dd084c0446ec84889d7f2d68f332095ab151305e1dca",
+        "38c1215733e00033a317609cade395a891ad5e1ccef17f452d87b97bd8a8a7b0",
+        "f3d7797c45093a362dee8cbf605f7b3d0f895f2bdef98d71a4c50f75773b2481",
+        "40b1f8b2a1e6896709ec06930b0b67369542abb6fb5404ac14a742793f367c7d"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            372,
+            36,
+            473,
+            488
+          ],
+          "label": "Current Streak",
+          "quote": "Current streak and best streak for every habit"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            483,
+            36,
+            584,
+            488
+          ],
+          "label": "30-Day Rate",
+          "quote": "A 30-day completion rate so you know how you're really doing"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            717,
+            36,
+            911,
+            964
+          ],
+          "label": "History Grid",
+          "quote": "Your last 7 days and a 12-week history grid for every habit"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            197,
+            44,
+            411,
+            956
+          ],
+          "label": "Icon Selection",
+          "quote": "Add any habit with an emoji, a color, and a schedule"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            790,
+            44,
+            845,
+            956
+          ],
+          "label": "Daily Target",
+          "quote": "Set a daily target: once a day, or several"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            197,
+            44,
+            515,
+            956
+          ],
+          "label": "Today View",
+          "quote": "Today shows how many habits are done so far; Habits lists everything you track"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            209,
+            80,
+            264,
+            198
+          ],
+          "label": "Habit Ring",
+          "quote": "Tap to check off today's habits, watch the rings fill, and see your streaks grow"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            195,
+            44,
+            572,
+            956
+          ],
+          "label": "Habits List",
+          "quote": "Today shows how many habits are done so far; Habits lists everything you track"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            439,
+            199,
+            477,
+            356
+          ],
+          "label": "Habit Schedule",
+          "quote": "Choose every day, weekdays, or pick exact days of the week"
+        }
+      ],
+      "dropped": {
+        "count": 0,
+        "reasons": {}
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3176,
+      "promptTokenCount": 5541,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 649,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6778971932": {
     "tour": {
       "appId": 6778971932,
       "name": "US Citizenship Questions Prep",
-      "version": "1.1.1",
-      "tourKey": "6778971932:1.1.1:fc688be03e0b",
+      "version": "2.0",
+      "tourKey": "6778971932:2.0:fc688be03e0b",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/92/7f/7a/927f7ab9-037e-98e3-9edb-b948f967d7cc/05-officials.png/600x1300bb.jpg"
@@ -381,57 +402,46 @@
         {
           "shot": 0,
           "box_2d": [
-            342,
+            341,
             46,
-            654,
+            653,
             954
           ],
-          "label": "My Officials form",
+          "label": "My Officials federal list",
           "quote": "Save the current names in My Officials and practice those questions like any other"
         },
         {
           "shot": 0,
           "box_2d": [
             719,
-            95,
-            737,
-            743
+            94,
+            738,
+            744
           ],
-          "label": "USCIS updates link",
-          "quote": "Built-in link to the official USCIS test-updates page so you can verify before your interview"
+          "label": "Official USCIS link",
+          "quote": "Links to the official USCIS test-updates page, senate.gov and house.gov, so you can check before your interview"
         },
         {
           "shot": 1,
           "box_2d": [
-            356,
+            460,
             38,
-            449,
+            553,
             962
           ],
-          "label": "Practice test, like the real interview",
-          "quote": "Civics Test 2025 puts all 128 official USCIS questions and answers (the 2025 version) in your pocket — with a practice test that works like the real interview, a fill-in-the-blank mode that makes you produce the answer yourself, and clear notes on the answers that change with elections"
+          "label": "Fill in the Blank row",
+          "quote": "a fill-in-the-blank mode where you type the answer yourself, and clear notes on the answers that change with elections"
         },
         {
           "shot": 1,
           "box_2d": [
-            459,
+            671,
             38,
-            552,
+            758,
             962
           ],
-          "label": "Fill in the Blank button",
-          "quote": "Type the answer the way you would say it to the officer"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            775,
-            38,
-            991,
-            962
-          ],
-          "label": "Elections warning card",
-          "quote": "President, Vice President, Speaker of the House, Chief Justice, your senators, your representative, your governor, and your state capital — the app flags every one of them"
+          "label": "My Officials row",
+          "quote": "Save the current names in My Officials and practice those questions like any other"
         },
         {
           "shot": 2,
@@ -441,19 +451,8 @@
             305,
             962
           ],
-          "label": "Answer input field",
+          "label": "Answer text field",
           "quote": "Type the answer the way you would say it to the officer"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            893,
-            38,
-            948,
-            962
-          ],
-          "label": "Check answer button",
-          "quote": "Forgiving grading: \"27\" matches \"twenty-seven (27)\", \"Jefferson\" matches \"(Thomas) Jefferson"
         },
         {
           "shot": 3,
@@ -470,52 +469,494 @@
           "shot": 3,
           "box_2d": [
             193,
-            338,
-            226,
-            661
+            38,
+            227,
+            962
           ],
-          "label": "65/20 filter tab",
+          "label": "Filter tabs",
           "quote": "Filter the 20 starred 65/20 questions at any time"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            287,
-            46,
-            991,
-            954
-          ],
-          "label": "Questions grouped by topic",
-          "quote": "Browse by official topic: American Government, American History, Symbols and Holidays"
         }
       ],
       "dropped": {
-        "count": 0,
-        "reasons": {}
+        "count": 1,
+        "reasons": {
+          "duplicate": 1
+        }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 5471,
-      "promptTokenCount": 5582,
+      "ms": 3303,
+      "promptTokenCount": 5923,
       "imageTokens": 4312,
-      "candidatesTokenCount": 823,
+      "candidatesTokenCount": 606,
       "thoughtsTokenCount": 0,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6778971932:1.1:105f4264a25d",
-        "version": "1.1",
-        "on": "2026-12-01"
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6846530737": {
+    "tour": {
+      "appId": 6846530737,
+      "name": "Web Tables",
+      "version": "1.0",
+      "tourKey": "6846530737:1.0:9ba8a97c3e04",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e9/d6/bd/e9d6bd01-b295-0086-84fe-fae859a3a6a5/03-show.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/8f/84/e58f84c8-c35b-64fc-9a75-5bc94b7656db/02-copied.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/46/7f/df/467fdfb0-58a2-8ffb-a471-ce9fa44be864/01-tables.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/3d/82/543d8264-81f6-3461-198d-fbdb324be4d0/06-menu.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "f3e95961e997237f9c9cd0852978b6af40f6af999118bbb7eff5bfd3fa2d99b5",
+        "8cfa797923c18015081af0c88f030a7da5572a8457fc45089f35c724f270112e",
+        "2e44c04deed54ab54bb2a266161643682a5a59ef9474dc953900a45bab379e73",
+        "56ef0fa5beef3502eed90c5f69879817031db66cdeb139242040688e7bce02d7"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            274,
+            34,
+            683,
+            994
+          ],
+          "label": "Outlined table",
+          "quote": "scrolls to the table and outlines it, so you know you picked the right one"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            906,
+            222,
+            959,
+            782
+          ],
+          "label": "Safari address bar",
+          "quote": "tap the page menu button in the address bar and choose Web Tables"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            771,
+            77,
+            812,
+            922
+          ],
+          "label": "Copy for Spreadsheet button",
+          "quote": "puts the table on the clipboard as cells, for a spreadsheet, Notes or Mail"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            604,
+            55,
+            876,
+            950
+          ],
+          "label": "Table list entry",
+          "quote": "Every table on the page is listed with its name and its size in rows and columns"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            821,
+            509,
+            863,
+            922
+          ],
+          "label": "Share CSV button",
+          "quote": "saves a .csv file to Files or sends it to another app"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            786,
+            256,
+            833,
+            769
+          ],
+          "label": "Web Tables extension option",
+          "quote": "tap the page menu button in the address bar and choose Web Tables"
+        }
+      ],
+      "dropped": {
+        "count": 2,
+        "reasons": {
+          "quote not in listing": 1,
+          "duplicate": 1
+        }
       }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3390,
+      "promptTokenCount": 5526,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 645,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6845745516": {
+    "tour": {
+      "appId": 6845745516,
+      "name": "Everyone In: Group Photo",
+      "version": "1.0",
+      "tourKey": "6845745516:1.0:4c09bd3df24d",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/9b/fa/43/9bfa436a-11b2-cf35-b4b1-2e93932120a7/06-result.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/6d/ed/91/6ded91f3-bae0-f2ed-77b5-a2f392eb997c/05-touch-up.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/26/eb/3e/26eb3ead-a04c-0205-f745-741d310d7e48/04-shot-2.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b6/bf/fa/b6bffab8-12ff-e89a-f30f-5305d4391aa6/03-hand-off.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "ada4e7872d7040c326c844a37257d9cee5177f6e57fc0f50e15238cc488b8ae7",
+        "b2728105b7e4a0bbb8141cabd63ccd8d0c517ebbfa6f3e01bddbfe33e153269e",
+        "64306ba0eb13870f45414b0fd3515d96dcada51a60597237cb00ce1d3b1e4efc",
+        "7428fe9991aa31d522136c5cfafef5bb3ced0fd3da6acd1b2ea785b141706ad5"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            439,
+            660,
+            481,
+            751
+          ],
+          "label": "Divider handle",
+          "quote": "drag the divider to compare shot 1 with the combined photo"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            801,
+            353,
+            867,
+            646
+          ],
+          "label": "Show seam button",
+          "quote": "Show seam tints the area taken from shot 2 and outlines the seam"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            742,
+            40,
+            779,
+            495
+          ],
+          "label": "Add from shot 2 brush",
+          "quote": "Add from shot 2 paints in what shot 2 shows there, such as a hand or an arm the merge missed"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            896,
+            40,
+            949,
+            399
+          ],
+          "label": "Hold button",
+          "quote": "Touch and hold the Hold button to see the shot you are painting from"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            714,
+            194,
+            759,
+            806
+          ],
+          "label": "Alignment prompt",
+          "quote": "When the view matches, the shutter ring turns green and the phone gives a short tap"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            347,
+            611,
+            521,
+            731
+          ],
+          "label": "Dashed box",
+          "quote": "Pass & Pose looks for the people in it and marks a spot for you with a dashed box"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            903,
+            49,
+            969,
+            950
+          ],
+          "label": "Ready for shot 2 button",
+          "quote": "tap Ready for shot 2, hand the phone to someone in the group, then walk into the marked spot"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "duplicate": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3765,
+      "promptTokenCount": 5807,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 618,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6806631158": {
+    "tour": {
+      "appId": 6806631158,
+      "name": "Homefolio: Home Inventory",
+      "version": "2.0",
+      "tourKey": "6806631158:2.0:fe9980a575bf",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c2/cd/c1/c2cdc130-b765-79f1-4a93-10a2286dd510/05-settings.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3d/7a/c8/3d7ac8cf-68fe-7ad9-7ea6-80b6cb11466f/04-warranty.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/09/2e/4f/092e4f01-fd17-30ce-2774-1529b301ab52/03-report.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/18/79/f5187964-2d4c-ad8a-0ba6-3b4b5f20efc6/02-items.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "3a02c9665ceb3186e2b721b0d7f4c4c5f2b2de8d5cc3871c1b8269ffb3cb6bff",
+        "ea5f6e7d6e23ab6a65664211495c7b07b2e335f083a33ca28ed001a3802dfafa",
+        "7e2be2b25ea3cda8658e4e046e34a60287d1a0b8928954d1c65053317c29c34e",
+        "e2f684bd8c2a6725f764dd4293af6956145905ea4a5faac132267981e199385a"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            217,
+            34,
+            364,
+            975
+          ],
+          "label": "Appearance Settings",
+          "quote": "Dark and light, or the same as your device"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            193,
+            34,
+            277,
+            498
+          ],
+          "label": "Expiring Soon Card",
+          "quote": "Record warranty end dates and see what's active, expiring soon, or expired"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            341,
+            34,
+            497,
+            975
+          ],
+          "label": "Warranty Reminders Card",
+          "quote": "Optional local reminders before a warranty runs out"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            192,
+            34,
+            548,
+            975
+          ],
+          "label": "Personal Property Inventory Card",
+          "quote": "Export a Personal Property Inventory PDF: cover summary, room-by-room schedule, and a photo appendix"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            588,
+            73,
+            630,
+            444
+          ],
+          "label": "Report Scope Selection",
+          "quote": "Export the whole home, a single room, only high-value items, your loss list, or a worksheet of what's still missing"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            294,
+            335,
+            327,
+            688
+          ],
+          "label": "Needs Photo Filter",
+          "quote": "See at a glance how many items still need a photo, a value, or a receipt"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            400,
+            34,
+            490,
+            939
+          ],
+          "label": "MacBook Pro Item Card",
+          "quote": "Every item can hold photos, a description, brand, model, serial number, quantity, and condition"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "removed in review": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 2811,
+      "promptTokenCount": 5776,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 609,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6773937059": {
+    "tour": {
+      "appId": 6773937059,
+      "name": "LCD Classic Snake",
+      "version": "2.0",
+      "tourKey": "6773937059:2.0:7671efd51865",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/89/f2/ba/89f2ba39-99f5-85ad-9222-524fb3db7d97/01-play.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/d1/20/9ed120eb-e0f8-3540-645a-b65b3be2ec1d/02-leaderboard.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/cf/96/93/cf9693de-ea7b-cf1c-68f7-d6b14e360ccd/03-players.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "25ea2158a0a9aae4f192f7883386f39564ede64e7cb8ee9fd96cc4f25cb25b26",
+        "5f795705633d9c9d039851b553e9f22037f44d6a822ac0751c89fa089f554edc",
+        "825948536c551e56ee6354d3427a034d9195a8d062bbff9142af036b8d010ebe"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            387,
+            368,
+            430,
+            631
+          ],
+          "label": "Medium difficulty button",
+          "quote": "Medium: classic arcade speed, 20 points per food"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            469,
+            91,
+            487,
+            908
+          ],
+          "label": "Personal best display",
+          "quote": "Your personal best is on the Play screen before every game, and a new one is celebrated"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            207,
+            40,
+            415,
+            960
+          ],
+          "label": "High scores list",
+          "quote": "A top 10 for every mode and speed"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            156,
+            40,
+            208,
+            960
+          ],
+          "label": "Add player section",
+          "quote": "Add everyone who plays, and compete with the household, the office, or just yourself"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            221,
+            40,
+            661,
+            960
+          ],
+          "label": "Player stats list",
+          "quote": "Each player's games and total points are counted too"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "removed in review": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 4876,
+      "promptTokenCount": 4476,
+      "imageTokens": 3234,
+      "candidatesTokenCount": 485,
+      "thoughtsTokenCount": 531,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6811386431": {
     "tour": {
       "appId": 6811386431,
       "name": "Clean Sheet PDF",
-      "version": "1.0.1",
-      "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
+      "version": "1.1",
+      "tourKey": "6811386431:1.1:e7b1e98fab0e",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/63/20/88/63208832-773d-94a6-46b6-f42f4aea40ff/04-privacy.png/600x1300bb.jpg"
@@ -610,104 +1051,104 @@
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH",
       "carriedFrom": {
-        "tourKey": "6811386431:1.0:07df842467a5",
-        "version": "1.0",
-        "on": "2026-12-01"
+        "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
+        "version": "1.0.1",
+        "on": "2026-12-28"
       }
     }
   },
-  "6806631158": {
+  "6796511772": {
     "tour": {
-      "appId": 6806631158,
-      "name": "Homefolio: Home Inventory",
-      "version": "1.0.1",
-      "tourKey": "6806631158:1.0.1:fe9980a575bf",
+      "appId": 6796511772,
+      "name": "VietFix English",
+      "version": "1.6",
+      "tourKey": "6796511772:1.6:912c333650e2",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c2/cd/c1/c2cdc130-b765-79f1-4a93-10a2286dd510/05-settings.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/06/94/54069433-8f0e-655c-b064-f9da4db0ed26/01-vocab.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3d/7a/c8/3d7ac8cf-68fe-7ad9-7ea6-80b6cb11466f/04-warranty.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/5d/81/545d8193-6877-89cd-556a-ff5c8d5d3736/05-practice.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/09/2e/4f/092e4f01-fd17-30ce-2774-1529b301ab52/03-report.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/14/e9/c3/14e9c36c-3f46-da4f-fa07-6cfbf919ca44/02-grammar.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/18/79/f5187964-2d4c-ad8a-0ba6-3b4b5f20efc6/02-items.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3e/02/77/3e02779a-b2b6-2424-03d7-15d44d6596b6/04-mistakes.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
-        "3a02c9665ceb3186e2b721b0d7f4c4c5f2b2de8d5cc3871c1b8269ffb3cb6bff",
-        "ea5f6e7d6e23ab6a65664211495c7b07b2e335f083a33ca28ed001a3802dfafa",
-        "7e2be2b25ea3cda8658e4e046e34a60287d1a0b8928954d1c65053317c29c34e",
-        "e2f684bd8c2a6725f764dd4293af6956145905ea4a5faac132267981e199385a"
+        "99a6487ddeb9af085d03a1a2d1d4cdcb6b0d7c051bdd9ebc34ca56cbd6f802a6",
+        "f4132299b513a59e3506bbe922e56b36b1b19abd813ab0b16385d48eb1608d24",
+        "e97039e11ba0bc4602c4e38c718e8232cf0e4ac255b543b9c2eac1505a79678c",
+        "74c9aa4910ca964374646422be7c07a413e8feded935ade4d455cff979eb005c"
       ],
       "callouts": [
         {
-          "shot": 1,
+          "shot": 0,
           "box_2d": [
-            191,
-            32,
-            278,
-            974
+            224,
+            46,
+            911,
+            953
           ],
-          "label": "Warranty Status",
-          "quote": "Record warranty end dates and see what's active, expiring soon, or expired"
+          "label": "Vocabulary Topics",
+          "quote": "35 practical topics, from greetings and groceries to renting a home, the DMV, the pharmacy, taxes, your child's school, job interviews, the nail salon and Tet"
         },
         {
           "shot": 1,
           "box_2d": [
-            341,
-            32,
-            497,
-            974
+            343,
+            46,
+            911,
+            953
           ],
-          "label": "Warranty Reminders",
-          "quote": "Optional local reminders before a warranty runs out"
+          "label": "Practice Topics",
+          "quote": "Fill-in-the-blank quizzes with an explanation for every question"
         },
         {
           "shot": 2,
           "box_2d": [
-            191,
-            32,
-            548,
-            974
+            224,
+            46,
+            830,
+            953
           ],
-          "label": "Personal Property Inventory",
-          "quote": "Export a Personal Property Inventory PDF: cover summary, room-by-room schedule, and a photo appendix"
+          "label": "Grammar Topics",
+          "quote": "23 topics, beginner to intermediate"
         },
         {
           "shot": 2,
           "box_2d": [
-            552,
-            32,
-            690,
-            974
+            916,
+            230,
+            978,
+            422
           ],
-          "label": "Report Scope",
-          "quote": "Export the whole home, a single room, only high-value items, or a worksheet of what's still missing"
+          "label": "Grammar Tab",
+          "quote": "GRAMMAR EXPLAINED IN VIETNAMESE"
         },
         {
           "shot": 3,
           "box_2d": [
-            293,
-            335,
-            329,
-            966
+            336,
+            46,
+            911,
+            953
           ],
-          "label": "Missing Details Filters",
-          "quote": "See at a glance how many items still need a photo, a value, or a receipt"
+          "label": "Common Mistakes List",
+          "quote": "137 mistakes Vietnamese speakers really make, grouped: verb tenses, articles, plurals and uncountable nouns, word-for-word translation, everyday verbs, prepositions, adverbs, -ing or to, joining sentences, politeness, confusing word pairs, pronunciation"
         },
         {
           "shot": 3,
           "box_2d": [
-            403,
-            32,
-            490,
-            928
+            916,
+            578,
+            978,
+            770
           ],
-          "label": "Item Details",
-          "quote": "Every item can hold photos, a description, brand, model, serial number, quantity, and condition"
+          "label": "Mistakes Tab",
+          "quote": "COMMON MISTAKES — THE HEART OF THE APP"
         }
       ],
       "dropped": {
@@ -719,17 +1160,17 @@
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 12972,
-      "promptTokenCount": 5662,
+      "ms": 5438,
+      "promptTokenCount": 6109,
       "imageTokens": 4312,
-      "candidatesTokenCount": 653,
-      "thoughtsTokenCount": 1522,
+      "candidatesTokenCount": 606,
+      "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH",
       "carriedFrom": {
-        "tourKey": "6806631158:1.0:69fdc2d8673c",
-        "version": "1.0",
-        "on": "2026-12-01"
+        "tourKey": "6796511772:1.5:912c333650e2",
+        "version": "1.5",
+        "on": "2026-12-28"
       }
     }
   },
@@ -737,17 +1178,17 @@
     "tour": {
       "appId": 6772803398,
       "name": "Three in a Row Duel",
-      "version": "2.1.1",
-      "tourKey": "6772803398:2.1.1:35dd302b951c",
+      "version": "3.0",
+      "tourKey": "6772803398:3.0:9bf9fc25784d",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b0/3a/c2/b03ac2bc-1271-8e7e-9dd8-b55bd4c2e77e/01-play.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/35/60/18/35601859-06a5-c1ed-55a9-536b8ca8ef9e/01-play.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/15/66/1a/15661af3-3a70-9e53-1b79-48b2b5410ccc/02-leaderboard.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/18/2d/b6/182db685-83f4-612f-4447-4e17d3bdce36/02-leaderboard.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d3/57/5a/d3575a7d-13be-113c-437a-25e09e49dec9/03-players.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4b/08/54/4b085474-7526-2ac2-7970-06a33a942838/03-players.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
@@ -759,216 +1200,83 @@
         {
           "shot": 0,
           "box_2d": [
-            163,
-            44,
+            162,
+            45,
             228,
             954
           ],
-          "label": "Game Mode Selection",
-          "quote": "vs Computer — pick a difficulty and see how you stack up"
+          "label": "Game mode selection",
+          "quote": "Play a friend on one device, or play the computer"
         },
         {
           "shot": 0,
           "box_2d": [
-            456,
-            44,
-            667,
+            528,
+            45,
+            597,
             954
           ],
-          "label": "Computer Difficulties",
-          "quote": "Easy — plays at random, perfect for younger kids"
+          "label": "Medium difficulty setting",
+          "quote": "Medium blocks, and takes a win when it sees one"
         },
         {
           "shot": 1,
           "box_2d": [
-            176,
-            44,
-            230,
-            954
-          ],
-          "label": "Include Computer Toggle",
-          "quote": "See who's actually the household champion"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            290,
-            44,
+            291,
+            45,
             442,
             954
           ],
-          "label": "Leaderboard Standings",
-          "quote": "Track wins, losses, draws, total games, and win rate per player"
+          "label": "Standings list",
+          "quote": "A leaderboard of everyone's wins, losses, draws and win rate"
         },
         {
           "shot": 2,
           "box_2d": [
             218,
-            44,
+            45,
             358,
             954
           ],
-          "label": "People List",
-          "quote": "Add a real name for each person who plays"
+          "label": "Saved players list",
+          "quote": "Players and games stay on your device"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            418,
+            45,
+            628,
+            954
+          ],
+          "label": "Computer opponents list",
+          "quote": "Easy plays at random, which is right for young children"
         }
       ],
       "dropped": {
         "count": 1,
         "reasons": {
-          "removed in review": 1
+          "duplicate": 1
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 11964,
-      "promptTokenCount": 4303,
+      "ms": 7117,
+      "promptTokenCount": 4448,
       "imageTokens": 3234,
-      "candidatesTokenCount": 470,
-      "thoughtsTokenCount": 1695,
+      "candidatesTokenCount": 429,
+      "thoughtsTokenCount": 1593,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6772803398:2.1:0d3006ee8c4f",
-        "version": "2.1",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6776927520": {
-    "tour": {
-      "appId": 6776927520,
-      "name": "Job Trail Applications",
-      "version": "1.6.3",
-      "tourKey": "6776927520:1.6.3:3432831fbcf4",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ec/ee/86/ecee86e1-4fae-fadb-c390-5f0c5793adbd/02-detail.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3d/9a/31/3d9a31ac-b149-1ed4-1e93-7724f85898f5/03-add.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ad/52/28/ad5228cd-9095-c73f-a5de-77985c803831/01-list.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/23/70/18/2370187e-1f35-cabe-4d07-d275281d999c/04-filter.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "4bc53ca7d0f90eb4b3643ecf7258117188fa54aa825c42c17a8e08ceed72b0f0",
-        "f733c3df5c6fdc9e028f0c7778e940ec5672bde1f80374a1cbe1ed3e77dfcea8",
-        "5d1734481ea25cdd404861fde4c63388ff8546205a45675f9bb39359b6f470a8",
-        "8dd59cf28ec6fac8ad536349019f989e8de8009dd623385b9eed121b0c2853ff"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            425,
-            45,
-            642,
-            954
-          ],
-          "label": "Application details",
-          "quote": "See how long ago you applied to each role"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            701,
-            45,
-            801,
-            954
-          ],
-          "label": "Notes section",
-          "quote": "Notes for recruiters, salary ranges, and next steps"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            184,
-            45,
-            349,
-            954
-          ],
-          "label": "Job details input",
-          "quote": "Log every application: company, role, location, date applied, and the posting URL"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            705,
-            45,
-            803,
-            954
-          ],
-          "label": "Notes input",
-          "quote": "Notes for recruiters, salary ranges, and next steps"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            189,
-            82,
-            219,
-            954
-          ],
-          "label": "Status filters",
-          "quote": "Color-coded status badges and one-tap filters to focus your pipeline"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            920,
-            63,
-            971,
-            937
-          ],
-          "label": "Search bar",
-          "quote": "Search across companies, roles, and locations"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            189,
-            456,
-            219,
-            775
-          ],
-          "label": "Interviewing filter",
-          "quote": "Filter to just your active interviews or open offers"
-        }
-      ],
-      "dropped": {
-        "count": 1,
-        "reasons": {
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 12513,
-      "promptTokenCount": 5293,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 612,
-      "thoughtsTokenCount": 1108,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6776927520:1.6:cb9f83d25bce",
-        "version": "1.6",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6780275076": {
     "tour": {
       "appId": 6780275076,
       "name": "503020: Budget Coach",
-      "version": "1.0.2",
-      "tourKey": "6780275076:1.0.2:b0aa3f0c9cab",
+      "version": "2.0",
+      "tourKey": "6780275076:2.0:b0aa3f0c9cab",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/75/8a/81/758a811d-1522-a248-c569-e9cbda2cd694/01-budget.png/600x1300bb.jpg"
@@ -993,90 +1301,90 @@
         {
           "shot": 0,
           "box_2d": [
-            192,
+            191,
             38,
             419,
             970
           ],
-          "label": "Under budget card",
-          "quote": "Instantly see if you're under budget, over budget, or cutting it close — with the exact amount left over or short"
+          "label": "Under budget status",
+          "quote": "whether you're under or over budget"
         },
         {
           "shot": 0,
           "box_2d": [
-            434,
+            433,
             38,
-            652,
+            653,
             970
           ],
-          "label": "50/30/20 Guideline card",
-          "quote": "See your spending split into Needs, Wants, and Savings"
+          "label": "50/30/20 Guideline",
+          "quote": "See your budget split into Needs, Wants, and Savings"
         },
         {
           "shot": 1,
           "box_2d": [
-            192,
-            38,
+            191,
+            42,
             449,
             970
           ],
-          "label": "Savings rate trend chart",
-          "quote": "Save a snapshot each month and watch your savings rate trend over time"
+          "label": "Savings rate history",
+          "quote": "Save each month and watch your savings rate over time"
         },
         {
           "shot": 1,
           "box_2d": [
-            464,
+            463,
             38,
-            789,
+            539,
             970
           ],
-          "label": "Saved months list",
-          "quote": "Reload any past month to compare or fine-tune"
+          "label": "Past months",
+          "quote": "Open any past month to compare it, or load its budget again"
         },
         {
           "shot": 2,
           "box_2d": [
-            286,
+            285,
             38,
-            810,
+            808,
             970
           ],
-          "label": "Coaching tips",
-          "quote": "Tap \"Coach me\" for 3–5 specific, friendly tips based on your actual numbers"
+          "label": "On-device coaching tips",
+          "quote": "the coaching is generated right on your device, so nothing is sent to a server"
         },
         {
           "shot": 2,
           "box_2d": [
-            304,
-            626,
-            330,
-            920
+            817,
+            511,
+            874,
+            969
           ],
-          "label": "On-device AI indicator",
-          "quote": "the coaching is generated right on your iPhone, so nothing is sent to a server"
+          "label": "Regenerate coaching",
+          "quote": "Tap \"Coach me\" for a few specific, friendly tips based on your budget and what you've spent so far"
         },
         {
           "shot": 3,
           "box_2d": [
-            549,
-            182,
-            574,
-            822
+            331,
+            44,
+            472,
+            956
           ],
-          "label": "Budget stays on device",
-          "quote": "No network connection — your budget never leaves your device"
+          "label": "Apple Intelligence integration",
+          "quote": "Powered by Apple Intelligence: the coaching is generated right on your device, so nothing is sent to a server"
         },
         {
           "shot": 3,
           "box_2d": [
-            598,
-            182,
-            626,
-            822
+            533,
+            44,
+            642,
+            956
           ],
-          "label": "No tracking indicator",
-          "quote": "No tracking, no analytics, no ads"
+          "label": "Privacy settings",
+          "quote": "No accounts. No ads. No tracking. Everything stays on your device"
         }
       ],
       "dropped": {
@@ -1086,26 +1394,21 @@
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 11515,
-      "promptTokenCount": 5439,
+      "ms": 7368,
+      "promptTokenCount": 5587,
       "imageTokens": 4312,
-      "candidatesTokenCount": 604,
-      "thoughtsTokenCount": 1617,
+      "candidatesTokenCount": 659,
+      "thoughtsTokenCount": 1538,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6780275076:1.0.1:08f8e4559e59",
-        "version": "1.0.1",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6782749406": {
     "tour": {
       "appId": 6782749406,
       "name": "Tabwise: Bills & Invoices",
-      "version": "1.5.1",
-      "tourKey": "6782749406:1.5.1:1a60bd7c3563",
+      "version": "2.0",
+      "tourKey": "6782749406:2.0:1a60bd7c3563",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e6/e4/37/e6e43739-1abf-7acd-8127-ece10508dbc2/01-invoices.png/600x1300bb.jpg"
@@ -1126,9 +1429,9 @@
         {
           "shot": 0,
           "box_2d": [
-            178,
+            177,
             44,
-            224,
+            223,
             956
           ],
           "label": "Search bar",
@@ -1137,21 +1440,21 @@
         {
           "shot": 0,
           "box_2d": [
-            256,
+            254,
             33,
-            338,
-            497
+            339,
+            498
           ],
-          "label": "Owed to you summary",
+          "label": "Owed to you card",
           "quote": "See your running totals: what you owe, what's owed to you, and your net position"
         },
         {
           "shot": 1,
           "box_2d": [
-            192,
+            191,
             33,
-            341,
-            975
+            340,
+            976
           ],
           "label": "Net position card",
           "quote": "A dashboard with your net position, money received vs. paid out, and what's still outstanding"
@@ -1159,10 +1462,10 @@
         {
           "shot": 1,
           "box_2d": [
-            662,
+            661,
             33,
-            932,
-            975
+            931,
+            976
           ],
           "label": "In vs Out chart",
           "quote": "Clear charts of the last six months and your spending by category"
@@ -1170,24 +1473,24 @@
         {
           "shot": 2,
           "box_2d": [
-            363,
+            362,
             33,
             439,
-            975
+            976
           ],
-          "label": "Lock with Face ID setting",
-          "quote": "Optional Face ID / Touch ID lock keeps your records private"
+          "label": "Lock with Face ID toggle",
+          "quote": "Optional lock keeps your records private, with Face ID, Touch ID, your passcode, or your Mac password"
         },
         {
           "shot": 2,
           "box_2d": [
-            620,
-            71,
-            673,
-            937
+            607,
+            33,
+            752,
+            976
           ],
-          "label": "CSV export button",
-          "quote": "Export everything to a CSV file to share with your accountant or open in a spreadsheet"
+          "label": "Prepare CSV export button",
+          "quote": "Export everything to a CSV file that opens cleanly in Excel, Numbers, or Google Sheets"
         }
       ],
       "dropped": {
@@ -1197,26 +1500,133 @@
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 8454,
-      "promptTokenCount": 4522,
+      "ms": 2319,
+      "promptTokenCount": 4729,
       "imageTokens": 3234,
-      "candidatesTokenCount": 505,
-      "thoughtsTokenCount": 1102,
+      "candidatesTokenCount": 470,
+      "thoughtsTokenCount": 0,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6782749406:1.5:0f499d949710",
-        "version": "1.5",
-        "on": "2026-12-01"
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6776927520": {
+    "tour": {
+      "appId": 6776927520,
+      "name": "Job Trail Applications",
+      "version": "2.0.1",
+      "tourKey": "6776927520:2.0.1:3432831fbcf4",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ec/ee/86/ecee86e1-4fae-fadb-c390-5f0c5793adbd/02-detail.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3d/9a/31/3d9a31ac-b149-1ed4-1e93-7724f85898f5/03-add.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ad/52/28/ad5228cd-9095-c73f-a5de-77985c803831/01-list.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/23/70/18/2370187e-1f35-cabe-4d07-d275281d999c/04-filter.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "4bc53ca7d0f90eb4b3643ecf7258117188fa54aa825c42c17a8e08ceed72b0f0",
+        "f733c3df5c6fdc9e028f0c7778e940ec5672bde1f80374a1cbe1ed3e77dfcea8",
+        "5d1734481ea25cdd404861fde4c63388ff8546205a45675f9bb39359b6f470a8",
+        "8dd59cf28ec6fac8ad536349019f989e8de8009dd623385b9eed121b0c2853ff"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            309,
+            46,
+            364,
+            954
+          ],
+          "label": "Status picker",
+          "quote": "A status for each one: Applied, Interviewing, Offer, Rejected or Withdrawn"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            702,
+            46,
+            804,
+            954
+          ],
+          "label": "Notes section",
+          "quote": "Company, role, location, date applied, posting link, notes and the resume you sent"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            408,
+            46,
+            531,
+            954
+          ],
+          "label": "Application details card",
+          "quote": "Company, role, location, date applied, posting link, notes and the resume you sent"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            920,
+            63,
+            971,
+            937
+          ],
+          "label": "Search bar",
+          "quote": "Search by company or role, and filter by status with one tap"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            189,
+            456,
+            220,
+            776
+          ],
+          "label": "Interviewing filter tab",
+          "quote": "Search by company or role, and filter by status with one tap"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            266,
+            46,
+            487,
+            954
+          ],
+          "label": "Filtered list of applications",
+          "quote": "Job Trail keeps every application together: where you applied, when, how it stands, the link to the posting, the resume you sent and your notes"
+        }
+      ],
+      "dropped": {
+        "count": 2,
+        "reasons": {
+          "duplicate": 2
+        }
       }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3294,
+      "promptTokenCount": 5425,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 673,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6772649719": {
     "tour": {
       "appId": 6772649719,
       "name": "Family Medical Refill",
-      "version": "1.2",
-      "tourKey": "6772649719:1.2:f4c53a434a6b",
+      "version": "2.0",
+      "tourKey": "6772649719:2.0:f4c53a434a6b",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/dd/0d/eb/dd0deb4d-16a7-8083-3ae8-d6ce807ec14f/02-family.png/600x1300bb.jpg"
@@ -1241,12 +1651,12 @@
         {
           "shot": 0,
           "box_2d": [
-            182,
+            183,
             38,
-            275,
+            276,
             970
           ],
-          "label": "Family Member Row",
+          "label": "Family Member Card",
           "quote": "Add every family member with a name, color, and avatar"
         },
         {
@@ -1264,9 +1674,9 @@
           "shot": 1,
           "box_2d": [
             777,
-            509,
+            508,
             830,
-            969
+            968
           ],
           "label": "Template Button",
           "quote": "Falls back to clean templates if Apple Intelligence isn't enabled"
@@ -1274,29 +1684,29 @@
         {
           "shot": 2,
           "box_2d": [
-            333,
-            45,
-            455,
-            954
+            332,
+            44,
+            456,
+            956
           ],
-          "label": "Apple Intelligence Status",
+          "label": "Apple Intelligence Ready Card",
           "quote": "AI runs on your device using Apple Intelligence"
         },
         {
           "shot": 2,
           "box_2d": [
             514,
-            45,
-            623,
-            954
+            44,
+            624,
+            956
           ],
-          "label": "Privacy Section",
-          "quote": "Every name, medication, and appointment stays on your iPhone"
+          "label": "Privacy Settings Card",
+          "quote": "Every name, medication, and appointment stays on your device"
         },
         {
           "shot": 3,
           "box_2d": [
-            284,
+            283,
             38,
             394,
             970
@@ -1314,150 +1724,32 @@
           ],
           "label": "Today Appointment Card",
           "quote": "Log appointments: doctor visits, lab work, insurance calls, pharmacy pickups, injection days"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            916,
-            48,
-            973,
-            294
-          ],
-          "label": "Today Tab",
-          "quote": "See everything coming up across the whole family in one scroll"
         }
       ],
       "dropped": {
         "count": 1,
         "reasons": {
-          "removed in review": 1
+          "duplicate": 1
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 8089,
-      "promptTokenCount": 5480,
+      "ms": 3265,
+      "promptTokenCount": 5751,
       "imageTokens": 4312,
-      "candidatesTokenCount": 698,
+      "candidatesTokenCount": 628,
       "thoughtsTokenCount": 0,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6772649719:1.1:9672b1204517",
-        "version": "1.1",
-        "on": "2026-12-01"
-      }
-    }
-  },
-  "6773937059": {
-    "tour": {
-      "appId": 6773937059,
-      "name": "LCD Classic Snake",
-      "version": "1.2.1",
-      "tourKey": "6773937059:1.2.1:0a66fe18c516",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/42/56/43/4256430a-d48a-9aa3-3d85-262b36756546/01-play.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6a/97/9e/6a979e0f-188e-4236-2dac-51e0b27875af/02-leaderboard.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/31/1f/4f/311f4f76-ca09-94d9-d3d9-01cfc147182f/03-players.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "25ea2158a0a9aae4f192f7883386f39564ede64e7cb8ee9fd96cc4f25cb25b26",
-        "5f795705633d9c9d039851b553e9f22037f44d6a822ac0751c89fa089f554edc",
-        "825948536c551e56ee6354d3427a034d9195a8d062bbff9142af036b8d010ebe"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            387,
-            88,
-            430,
-            911
-          ],
-          "label": "Difficulty Selection",
-          "quote": "Medium — classic arcade speed, 20 points per food"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            469,
-            91,
-            487,
-            908
-          ],
-          "label": "Personal Best",
-          "quote": "See your personal best on the Play tab before every game"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            205,
-            40,
-            415,
-            960
-          ],
-          "label": "High Scores List",
-          "quote": "Top 10 scores tracked per difficulty"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            156,
-            40,
-            208,
-            968
-          ],
-          "label": "Add Player",
-          "quote": "Add a real name for each person who plays"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            224,
-            40,
-            655,
-            960
-          ],
-          "label": "Player Stats",
-          "quote": "Per-player totals: games played and cumulative score"
-        }
-      ],
-      "dropped": {
-        "count": 1,
-        "reasons": {
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 23012,
-      "promptTokenCount": 4355,
-      "imageTokens": 3234,
-      "candidatesTokenCount": 460,
-      "thoughtsTokenCount": 1366,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6773937059:1.2:27265d913876",
-        "version": "1.2",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6801322941": {
     "tour": {
       "appId": 6801322941,
       "name": "Toehold: Sudoku Explained",
-      "version": "1.1",
-      "tourKey": "6801322941:1.1:bf44dfc7d36f",
+      "version": "2.0",
+      "tourKey": "6801322941:2.0:bf44dfc7d36f",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/2b/7d/64/2b7d6454-b4ac-8d46-ce94-a209f4bc82f3/01-reading.png/600x1300bb.jpg"
@@ -1485,88 +1777,73 @@
             672,
             751,
             704,
-            969
+            968
           ],
-          "label": "Fill Notes Button",
-          "quote": "Fill all candidates in one tap, or place them yourself"
+          "label": "Fill notes button",
+          "quote": "Fill all candidates in one tap, or write them yourself"
         },
         {
           "shot": 0,
           "box_2d": [
-            718,
+            716,
             32,
-            931,
-            970
+            930,
+            968
           ],
-          "label": "Technique Inventory Panel",
-          "quote": "A panel sits beside your board and keeps a live inventory of the techniques that are available right now"
+          "label": "Technique inventory panel",
+          "quote": "A panel sits by your board and keeps a live inventory of the techniques that are available right now"
         },
         {
           "shot": 1,
           "box_2d": [
-            739,
+            737,
             32,
             910,
-            970
+            968
           ],
-          "label": "Technique Explanation Panel",
+          "label": "Technique explanation panel",
           "quote": "Tap a technique and it shows you the cells that make it true, and one plain sentence explaining why"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            858,
+            64,
+            894,
+            495
+          ],
+          "label": "Clear candidates button",
+          "quote": "Making the move is then a separate, deliberate tap"
         },
         {
           "shot": 2,
           "box_2d": [
             155,
-            29,
+            30,
             588,
             970
           ],
-          "label": "Sudoku Grid with Pencil Marks",
+          "label": "Sudoku grid with pencil marks",
           "quote": "Pencil marks in a fixed 3x3 lattice, so a digit is always in the same spot"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            600,
-            32,
-            663,
-            968
-          ],
-          "label": "Digit Keyboard",
-          "quote": "Every key shows how many of that digit are left"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            798,
-            509,
-            831,
-            935
-          ],
-          "label": "Hidden Single Technique",
-          "quote": "Gentle needs only singles"
         }
       ],
       "dropped": {
-        "count": 2,
+        "count": 3,
         "reasons": {
+          "quote too short": 1,
           "removed in review": 2
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 9987,
-      "promptTokenCount": 5519,
+      "ms": 3075,
+      "promptTokenCount": 5751,
       "imageTokens": 4312,
-      "candidatesTokenCount": 591,
+      "candidatesTokenCount": 580,
       "thoughtsTokenCount": 0,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6801322941:1.0:42261212fd70",
-        "version": "1.0",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
   "6812832108": {
@@ -1707,8 +1984,8 @@
     "tour": {
       "appId": 6782706983,
       "name": "Cosmic Cadets",
-      "version": "1.2",
-      "tourKey": "6782706983:1.2:5bfe0693bafa",
+      "version": "2.0",
+      "tourKey": "6782706983:2.0:5bfe0693bafa",
       "shots": [
         {
           "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d4/81/d2/d481d226-51e1-6d83-3e8c-984b4a7476a7/02-mission.png/600x1300bb.jpg"
@@ -1736,65 +2013,65 @@
             278,
             44,
             595,
-            956
+            955
           ],
-          "label": "Math Problem Card",
-          "quote": "Younger cadets count colorful space objects; older cadets work with the numbers themselves"
+          "label": "Math problem card",
+          "quote": "Cosmic Cadets is a gentle, ad-free space adventure that helps kids ages 5–8 build real math confidence — counting, adding, subtracting and more — one short, joyful mission at a time"
         },
         {
           "shot": 0,
           "box_2d": [
-            757,
-            44,
-            847,
-            486
+            484,
+            165,
+            568,
+            843
           ],
-          "label": "Pick an Answer",
-          "quote": "Friendly retries — a wrong answer never scolds; your cadet just tries again"
+          "label": "Visual counting aids",
+          "quote": "Younger cadets count colorful space objects; older cadets work with the numbers themselves"
         },
         {
           "shot": 1,
           "box_2d": [
-            146,
+            147,
             44,
             234,
             956
           ],
-          "label": "Cadet Profile Row",
+          "label": "Cadet profile",
           "quote": "Set up several kid profiles on one device, each with its own progress"
         },
         {
           "shot": 2,
           "box_2d": [
             196,
-            670,
-            336,
-            958
+            671,
+            338,
+            956
           ],
-          "label": "Unlocked Rocket",
-          "quote": "Earn stars to unlock rocket ships and cute alien companions"
+          "label": "Star Scout rocket",
+          "quote": "Earn stars to unlock rocket ships, from the Sky Glider to the Crown Cruiser, and cute alien companions like Blip, Pip and Tock"
         },
         {
           "shot": 3,
           "box_2d": [
-            160,
+            162,
             406,
-            250,
+            301,
             594
           ],
-          "label": "Twin Suns Level Node",
-          "quote": "Journey across a star map of 15 hand-crafted levels"
+          "label": "Twin Suns level",
+          "quote": "Solve them to fly your rocket across the screen and earn up to 3 stars"
         },
         {
           "shot": 3,
           "box_2d": [
-            488,
-            380,
-            603,
+            489,
+            379,
+            620,
             620
           ],
-          "label": "Star Gate II Level Node",
-          "quote": "Solve them to fly your rocket across the screen and earn up to 3 stars"
+          "label": "Star Gate II level",
+          "quote": "Journey across a star map of 35 hand-crafted levels in three sectors: the Home Galaxy, the Ring Planets and Comet Cove"
         }
       ],
       "dropped": {
@@ -1806,127 +2083,265 @@
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 6447,
-      "promptTokenCount": 5482,
+      "ms": 5410,
+      "promptTokenCount": 5771,
       "imageTokens": 4312,
-      "candidatesTokenCount": 589,
-      "thoughtsTokenCount": 0,
+      "candidatesTokenCount": 724,
+      "thoughtsTokenCount": 1148,
       "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6782706983:1.1:d22a198ee275",
-        "version": "1.1",
-        "on": "2026-12-01"
-      }
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
-  "6796511772": {
+  "6836062485": {
     "tour": {
-      "appId": 6796511772,
-      "name": "VietFix English",
-      "version": "1.5",
-      "tourKey": "6796511772:1.5:912c333650e2",
+      "appId": 6836062485,
+      "name": "Moonshield",
+      "version": "2.0",
+      "tourKey": "6836062485:2.0:fea35573053c",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/06/94/54069433-8f0e-655c-b064-f9da4db0ed26/01-vocab.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b0/40/49/b0404984-f706-bbc6-0e52-bf3c650f9b49/01-title.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/5d/81/545d8193-6877-89cd-556a-ff5c8d5d3736/05-practice.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b4/3c/d0/b43cd001-ccea-a0b7-8927-d6dff59eca85/02-gameplay.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/14/e9/c3/14e9c36c-3f46-da4f-fa07-6cfbf919ca44/02-grammar.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f6/63/fc/f663fceb-b483-8cba-94b2-76637393debd/03-upgrades.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3e/02/77/3e02779a-b2b6-2424-03d7-15d44d6596b6/04-mistakes.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b7/cc/d4/b7ccd499-d530-a140-3fbb-e71e0cf6003d/04-daily.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
-        "99a6487ddeb9af085d03a1a2d1d4cdcb6b0d7c051bdd9ebc34ca56cbd6f802a6",
-        "f4132299b513a59e3506bbe922e56b36b1b19abd813ab0b16385d48eb1608d24",
-        "e97039e11ba0bc4602c4e38c718e8232cf0e4ac255b543b9c2eac1505a79678c",
-        "74c9aa4910ca964374646422be7c07a413e8feded935ade4d455cff979eb005c"
+        "e58299ee8fe19f2437f2181cd65b985f0e6e6cdbe2a4f6315e7c27d5e7e48993",
+        "3cdbfdefc0da80d3fc6ce06a92db0cbf8079b72aed5e9630623555e17eb7441d",
+        "d00472da7af840a3932428b807b2b275a801ec086538ee413d0f0e95f579818c",
+        "2ee4cc76f06d5727a2e9348cfb83d53f45549f3a3dac6d82b8d4ac89f600dbc3"
       ],
       "callouts": [
         {
           "shot": 0,
           "box_2d": [
-            224,
-            46,
-            911,
-            953
+            778,
+            49,
+            863,
+            485
           ],
-          "label": "Vocabulary Topics",
-          "quote": "35 practical topics, from greetings and groceries to renting a home, the DMV, the pharmacy, taxes, your child's school, job interviews, the nail salon and Tet"
+          "label": "Play button",
+          "quote": "Classic: endless waves. How long can you hold the line"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            778,
+            514,
+            863,
+            949
+          ],
+          "label": "Daily button",
+          "quote": "Daily: a new meteor shower every day, the same for every player"
         },
         {
           "shot": 1,
           "box_2d": [
-            343,
-            46,
-            911,
-            953
+            660,
+            41,
+            693,
+            958
           ],
-          "label": "Practice Topics",
-          "quote": "Fill-in-the-blank quizzes with an explanation for every question"
+          "label": "Colony domes",
+          "quote": "Keep meteors off the six colony domes"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            761,
+            41,
+            863,
+            271
+          ],
+          "label": "Left tower charges",
+          "quote": "Each tower holds four charges that refill over time, so choose your shots"
         },
         {
           "shot": 2,
           "box_2d": [
-            224,
-            46,
-            830,
-            953
+            348,
+            41,
+            503,
+            959
           ],
-          "label": "Grammar Topics",
-          "quote": "23 topics, beginner to intermediate"
+          "label": "Wider Bloom upgrade",
+          "quote": "Clear a wave to earn a bonus for every lit dome and spare charge, then pick an upgrade to keep for the rest of the run, while any are left: Wider Bloom, Swift Pulse, Quick Charge, Extra Cell, Long Glow, Echo Boost, Gold Magnet, or Rebuild Dome"
         },
         {
           "shot": 2,
           "box_2d": [
-            916,
-            230,
-            978,
-            422
+            514,
+            41,
+            646,
+            959
           ],
-          "label": "Grammar Tab",
-          "quote": "GRAMMAR EXPLAINED IN VIETNAMESE"
+          "label": "Swift Pulse upgrade",
+          "quote": "Every card shows exactly what it changes"
         },
         {
           "shot": 3,
           "box_2d": [
-            336,
-            46,
-            911,
-            953
+            198,
+            263,
+            360,
+            736
           ],
-          "label": "Common Mistakes List",
-          "quote": "137 mistakes Vietnamese speakers really make, grouped: verb tenses, articles, plurals and uncountable nouns, word-for-word translation, everyday verbs, prepositions, adverbs, -ing or to, joining sentences, politeness, confusing word pairs, pronunciation"
+          "label": "Daily calendar card",
+          "quote": "Daily: a new meteor shower every day, the same for every player"
         },
         {
           "shot": 3,
           "box_2d": [
-            916,
-            578,
-            978,
-            770
+            596,
+            41,
+            658,
+            959
           ],
-          "label": "Mistakes Tab",
-          "quote": "COMMON MISTAKES — THE HEART OF THE APP"
+          "label": "Play Today's Shower button",
+          "quote": "There's no streak to keep, so play whenever you like"
         }
       ],
       "dropped": {
-        "count": 2,
+        "count": 0,
+        "reasons": {}
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 2548,
+      "promptTokenCount": 5784,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 675,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
+  "6826496795": {
+    "tour": {
+      "appId": 6826496795,
+      "name": "Stand Study",
+      "version": "1.0",
+      "tourKey": "6826496795:1.0:28b0af6ff2ed",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/46/3a/b7/463ab780-8920-f6c4-492e-405b759c6128/01-player.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a3/5b/ac/a35bac0e-724a-3958-76b7-a28a0a5d1c22/02-notan-grid.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/22/7a/24/227a244c-57f3-51ef-c991-04f49380fc32/03-draw.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/07/dd/b3/07ddb311-1225-760d-1b89-8736cd23532b/04-sample-set.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "89f524c6a67f634686dd137c3696f59d9c592cb19edb57a454184c19e632c028",
+        "a62d1bdef7f700e5f4c3850d05e388d50d2c4d066333e5a7baecd4d47506ef18",
+        "ee54730b158a8cbe3c0e24f1f920b576cd826098c9c29b1409e8f16d55f6a28f",
+        "93c2e9d6f29e426391b0c538c09668f4b39098f217a83bff7701b8a7f9cffd66"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            779,
+            39,
+            816,
+            116
+          ],
+          "label": "Timer ring",
+          "quote": "A timer ring with the seconds left, and Pause, Back, Skip and End close at hand"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            901,
+            428,
+            952,
+            537
+          ],
+          "label": "Mirror button",
+          "quote": "Mirror, to flip the reference and look at it fresh"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            901,
+            169,
+            952,
+            279
+          ],
+          "label": "Notan button",
+          "quote": "Notan in two or three values, with a threshold you can move, to find the large shapes of light and dark"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            901,
+            298,
+            952,
+            408
+          ],
+          "label": "Grid button",
+          "quote": "A grid of thirds, quarters or diagonals, laid over the picture itself"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            238,
+            41,
+            323,
+            959
+          ],
+          "label": "Sample set",
+          "quote": "Draw from the included Sample set, from sets of your own, or from several at once, shuffled or in order"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            403,
+            41,
+            781,
+            959
+          ],
+          "label": "Plans list",
+          "quote": "Warm-up: 10 poses of 30 seconds"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            223,
+            41,
+            359,
+            333
+          ],
+          "label": "Sample image",
+          "quote": "28 public-domain artworks from The Metropolitan Museum of Art, from an ancient Greek vase to works by Dürer, Rembrandt, Vermeer, Millet and Degas: clothed figures dancing, working, standing and seated"
+        }
+      ],
+      "dropped": {
+        "count": 1,
         "reasons": {
-          "removed in review": 2
+          "removed in review": 1
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 5438,
-      "promptTokenCount": 6109,
+      "ms": 3701,
+      "promptTokenCount": 5951,
       "imageTokens": 4312,
-      "candidatesTokenCount": 606,
+      "candidatesTokenCount": 635,
       "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
@@ -2065,237 +2480,124 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
-  "6826496795": {
+  "6850832438": {
     "tour": {
-      "appId": 6826496795,
-      "name": "Stand Study",
+      "appId": 6850832438,
+      "name": "Dịch Giùm Translator ",
       "version": "1.0",
-      "tourKey": "6826496795:1.0:28b0af6ff2ed",
+      "tourKey": "6850832438:1.0:49c12deb26a3",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/46/3a/b7/463ab780-8920-f6c4-492e-405b759c6128/01-player.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8b/d7/7d/8bd77d43-2608-09c9-2195-42c1481dc0a9/05-dark.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a3/5b/ac/a35bac0e-724a-3958-76b7-a28a0a5d1c22/02-notan-grid.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/47/8e/f1/478ef1f0-8bf8-40e1-84a8-2779895a236d/04-note.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/22/7a/24/227a244c-57f3-51ef-c991-04f49380fc32/03-draw.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e1/d3/f3/e1d3f379-5cc0-9c8b-0d73-1fdf60080b29/03-person.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/07/dd/b3/07ddb311-1225-760d-1b89-8736cd23532b/04-sample-set.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/95/6c/85/956c8580-13a2-b3f2-93c3-35d883ec4388/02-first-question.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
-        "89f524c6a67f634686dd137c3696f59d9c592cb19edb57a454184c19e632c028",
-        "a62d1bdef7f700e5f4c3850d05e388d50d2c4d066333e5a7baecd4d47506ef18",
-        "ee54730b158a8cbe3c0e24f1f920b576cd826098c9c29b1409e8f16d55f6a28f",
-        "93c2e9d6f29e426391b0c538c09668f4b39098f217a83bff7701b8a7f9cffd66"
+        "1ef7d866ec62e38ab2a44903bd527ca0512c48f97a152503669436cc88c53961",
+        "5b04af8efbaacbabc435103a2a7880cffde3f7c1718b9d96170231bf37b7d449",
+        "ab8abd80dc0f08d4b8e863da954a7ba8f166afd259e8a29a7861f1df75594cbe",
+        "df2427f74e9d697af1fc34dbdc417eeb852941995b6de4693eb1c8b39a597793"
       ],
       "callouts": [
         {
           "shot": 0,
           "box_2d": [
-            779,
-            39,
-            816,
-            116
+            710,
+            150,
+            802,
+            831
           ],
-          "label": "Timer ring",
-          "quote": "A timer ring with the seconds left, and Pause, Back, Skip and End close at hand"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            901,
-            428,
-            952,
-            537
-          ],
-          "label": "Mirror button",
-          "quote": "Mirror, to flip the reference and look at it fresh"
+          "label": "Translated Text",
+          "quote": "Large text, and the original English above every line"
         },
         {
           "shot": 1,
           "box_2d": [
-            901,
-            169,
-            952,
-            279
+            260,
+            113,
+            992,
+            887
           ],
-          "label": "Notan button",
-          "quote": "Notan in two or three values, with a threshold you can move, to find the large shapes of light and dark"
+          "label": "Introductory Note Screen",
+          "quote": "A note in English to hold up, so the other person knows what the phone is doing"
         },
         {
           "shot": 1,
           "box_2d": [
-            901,
-            298,
-            952,
-            408
+            602,
+            158,
+            674,
+            831
           ],
-          "label": "Grid button",
-          "quote": "A grid of thirds, quarters or diagonals, laid over the picture itself"
+          "label": "Privacy Statement",
+          "quote": "Nothing is recorded, saved or sent to us"
         },
         {
           "shot": 2,
           "box_2d": [
-            238,
-            41,
-            323,
-            959
+            374,
+            149,
+            430,
+            850
           ],
-          "label": "Sample set",
-          "quote": "Draw from the included Sample set, from sets of your own, or from several at once, shuffled or in order"
+          "label": "Name Input Field",
+          "quote": "Add the people you talk with most, and change the speaker with one tap"
         },
         {
           "shot": 2,
           "box_2d": [
-            403,
-            41,
-            781,
-            959
+            488,
+            149,
+            684,
+            739
           ],
-          "label": "Plans list",
-          "quote": "Warm-up: 10 poses of 30 seconds"
+          "label": "Pronoun Selection Grid",
+          "quote": "Dịch Giùm hỏi ai đang nói rồi dùng đúng lời: con với bà, cháu với bác, tôi với cô"
         },
         {
           "shot": 3,
           "box_2d": [
-            223,
-            41,
-            359,
-            333
+            512,
+            149,
+            661,
+            739
           ],
-          "label": "Sample image",
-          "quote": "28 public-domain artworks from The Metropolitan Museum of Art, from an ancient Greek vase to works by Dürer, Rembrandt, Vermeer, Millet and Degas: clothed figures dancing, working, standing and seated"
+          "label": "Pronoun Options",
+          "quote": "Dịch Giùm asks who is speaking and uses the right words"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            719,
+            149,
+            749,
+            850
+          ],
+          "label": "Dialect Selection",
+          "quote": "Choose Southern or Northern words"
         }
       ],
       "dropped": {
         "count": 1,
         "reasons": {
-          "removed in review": 1
+          "quote too short": 1
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 3701,
-      "promptTokenCount": 5951,
+      "ms": 3345,
+      "promptTokenCount": 5719,
       "imageTokens": 4312,
-      "candidatesTokenCount": 635,
-      "thoughtsTokenCount": 0,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
-  "6836062485": {
-    "tour": {
-      "appId": 6836062485,
-      "name": "Moonshield",
-      "version": "1.0",
-      "tourKey": "6836062485:1.0:fea35573053c",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b0/40/49/b0404984-f706-bbc6-0e52-bf3c650f9b49/01-title.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b4/3c/d0/b43cd001-ccea-a0b7-8927-d6dff59eca85/02-gameplay.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f6/63/fc/f663fceb-b483-8cba-94b2-76637393debd/03-upgrades.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b7/cc/d4/b7ccd499-d530-a140-3fbb-e71e0cf6003d/04-daily.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "e58299ee8fe19f2437f2181cd65b985f0e6e6cdbe2a4f6315e7c27d5e7e48993",
-        "3cdbfdefc0da80d3fc6ce06a92db0cbf8079b72aed5e9630623555e17eb7441d",
-        "d00472da7af840a3932428b807b2b275a801ec086538ee413d0f0e95f579818c",
-        "2ee4cc76f06d5727a2e9348cfb83d53f45549f3a3dac6d82b8d4ac89f600dbc3"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            778,
-            515,
-            863,
-            950
-          ],
-          "label": "Daily Button",
-          "quote": "Daily: a new meteor shower every day, the same for every player"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            658,
-            48,
-            688,
-            955
-          ],
-          "label": "Colony Domes",
-          "quote": "Keep meteors off the six colony domes"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            761,
-            41,
-            861,
-            271
-          ],
-          "label": "Left Tower Charges",
-          "quote": "Each tower holds four charges that refill over time, so choose your shots"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            348,
-            41,
-            503,
-            959
-          ],
-          "label": "Wider Bloom Upgrade",
-          "quote": "Wider Bloom, Swift Pulse, Quick Charge, Extra Cell, Long Glow, Echo Boost, Gold Magnet, or Rebuild Dome to relight part of the colony"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            515,
-            41,
-            646,
-            959
-          ],
-          "label": "Swift Pulse Upgrade",
-          "quote": "Every card shows exactly what it changes"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            596,
-            41,
-            660,
-            959
-          ],
-          "label": "Play Today's Shower Button",
-          "quote": "Daily: a new meteor shower every day, the same for every player"
-        }
-      ],
-      "dropped": {
-        "count": 2,
-        "reasons": {
-          "quote too short": 1,
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 3401,
-      "promptTokenCount": 5757,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 588,
+      "candidatesTokenCount": 578,
       "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"

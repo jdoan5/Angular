@@ -354,9 +354,9 @@ test('mission: GET is still 405', async () => {
 // ------------------------------------------------------- Screenshot Tour
 
 // The handler reads the catalog through tours.mjs's seam, so none of these
-// touch iTunes. Streak Rings is in it to prove the hidden rule.
+// touch iTunes. Offside Eye is in it to prove the hidden rule.
 const TOUR_APP = 6801322941;
-const HIDDEN_APP = 6784836738;
+const HIDDEN_APP = 6776318136;
 const tourShot = (n) => `https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ab/cd/ef/toe-0000/${n}.png/392x696bb.jpg`;
 const TOUR_CATALOG = [
   {
@@ -366,8 +366,8 @@ const TOUR_CATALOG = [
     screenshotUrls: ['01', '02', '03', '05', '04'].map(tourShot),
   },
   {
-    wrapperType: 'software', trackId: HIDDEN_APP, trackName: 'Streak Rings', version: '1.0.3',
-    description: 'Habit tracker made only for Apple Watch.', artworkUrl512: '',
+    wrapperType: 'software', trackId: HIDDEN_APP, trackName: 'Offside Eye', version: '2.0',
+    description: 'How good is your eye for offside?', artworkUrl512: '',
     screenshotUrls: ['a', 'b', 'c'].map(tourShot),
   },
 ];
@@ -1097,7 +1097,7 @@ test('profile: no line dates itself, counts the catalog or names the newest apps
 test('isIPadOnly: iPad devices and no iPhone; watch-only, Mac-only and missing lists are not', () => {
   assert.equal(isIPadOnly(['iPadAir-iPadAir', 'iPadMiniA20Pro-iPadMiniA20Pro']), true);
   assert.equal(isIPadOnly(['iPhone5s-iPhone5s', 'iPadAir-iPadAir']), false);
-  // Streak Rings is watch-only by its description but lists iPhone and iPad.
+  // Streak Rings runs on Apple Watch too, and lists iPhone and iPad.
   assert.equal(isIPadOnly(['Watch4-Watch4', 'iPhone5s-iPhone5s', 'iPadAir-iPadAir']), false);
   assert.equal(isIPadOnly(['MacDesktop-MacDesktop']), false);
   assert.equal(isIPadOnly([]), false);

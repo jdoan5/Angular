@@ -119,6 +119,8 @@ export const ALIASES = {
   // already covers it, the alias makes the guess count.
   6780275076: [{ name: '50/30/20', redact: true }],
   6784836738: [{ name: 'Habit Tracker', redact: false }],
+  // Its store description never says "Everyone In", only this name.
+  6845745516: [{ name: 'Pass & Pose', redact: true }],
   6772803398: [
     { name: 'Tic Tac Toe', redact: false },
     { name: 'Tictactoe', redact: false },
@@ -286,7 +288,7 @@ function words(s) {
 // titles, and "budget", "sudoku" or "soccer" are what players ASK about ("is
 // it a sudoku app?"), which must not win the round or spend the guess. They
 // still count inside a longer phrase — "Budget Coach", "Sudoku Explained" and
-// "Soccer 2026" are names. 2026 is every app's release year. Clean Sheet PDF
+// "Offside Eye" are names. 2026 is every app's release year. Clean Sheet PDF
 // and Stand Study added "pdf", "clean", "sheet", "stand" and "study": "is it
 // a PDF app?" and "is it a study app?" each named a single app, so a genre
 // question spent the player's guess.
@@ -296,8 +298,8 @@ function words(s) {
 //   snake game?" reads as a guess.
 // - "Salon" and "Turns" are still names for now: whether they stay that way,
 //   like "Snake", is John's call.
-// - Runs of generic words still count ("does it show live scores?" names
-//   Soccer 2026), because "Job Trail", "Medical Refill" and "Three in a Row"
+// - Runs of generic words still count ("is it a group photo app?" names
+//   Everyone In), because "Job Trail", "Medical Refill" and "Three in a Row"
 //   are made of nothing else. Aliases likewise: "is it about the civics
 //   test?" names US Citizenship. The host prompt only sends names here; this
 //   stoplist is the backstop for single words, not a question detector.
@@ -315,6 +317,10 @@ export const GENERIC_WORDS = new Set([
   // John, 2026-12-02: "is it a salon app?" or "does it take turns?" is a
   // question, not a guess of Salon Turns; the full name still is.
   'salon', 'turns',
+  // Added 2026-12-28 with Offside Eye, Everyone In, Web Tables and Dịch Giùm:
+  // "is it about offside?", "does it edit a photo?", "is it for a group?",
+  // "does it use the web?" and "is it a translator?" are questions too.
+  'offside', 'eye', 'everyone', 'group', 'photo', 'web', 'tables', 'translator',
 ]);
 
 // Title words John keeps as names on purpose: each one alone is a guess of
@@ -323,10 +329,11 @@ export const GENERIC_WORDS = new Set([
 // Watch can tell a decided word from a new one. Seeded 2026-12-02 with every
 // word already played as a name: the invented names, which the tests guess
 // alone ("VietFix", "Toehold", "Stderr", "Moonshield"), and "snake", kept
-// despite "is it a snake game?" (see above).
+// despite "is it a snake game?" (see above). "dich" and "gium" (Dịch Giùm with
+// its accents folded) added 2026-12-28.
 export const NAME_WORDS = new Set([
   'vietfix', 'homefolio', 'toehold', 'cosmic', 'cadets', 'tabwise', '503020', 'lcd',
-  'snake', 'stderr', 'moonshield',
+  'snake', 'stderr', 'moonshield', 'dich', 'gium',
 ]);
 
 // Glue: a run of title words may not start or end on one, so "Three in a Row
