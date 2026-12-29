@@ -101,6 +101,119 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
+  "6846530737": {
+    "tour": {
+      "appId": 6846530737,
+      "name": "Web Tables",
+      "version": "1.0",
+      "tourKey": "6846530737:1.0:9ba8a97c3e04",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e9/d6/bd/e9d6bd01-b295-0086-84fe-fae859a3a6a5/03-show.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/8f/84/e58f84c8-c35b-64fc-9a75-5bc94b7656db/02-copied.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/46/7f/df/467fdfb0-58a2-8ffb-a471-ce9fa44be864/01-tables.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/3d/82/543d8264-81f6-3461-198d-fbdb324be4d0/06-menu.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "f3e95961e997237f9c9cd0852978b6af40f6af999118bbb7eff5bfd3fa2d99b5",
+        "8cfa797923c18015081af0c88f030a7da5572a8457fc45089f35c724f270112e",
+        "2e44c04deed54ab54bb2a266161643682a5a59ef9474dc953900a45bab379e73",
+        "56ef0fa5beef3502eed90c5f69879817031db66cdeb139242040688e7bce02d7"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            274,
+            34,
+            683,
+            994
+          ],
+          "label": "Outlined table",
+          "quote": "scrolls to the table and outlines it, so you know you picked the right one"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            906,
+            222,
+            959,
+            782
+          ],
+          "label": "Safari address bar",
+          "quote": "tap the page menu button in the address bar and choose Web Tables"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            771,
+            77,
+            812,
+            922
+          ],
+          "label": "Copy for Spreadsheet button",
+          "quote": "puts the table on the clipboard as cells, for a spreadsheet, Notes or Mail"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            604,
+            55,
+            876,
+            950
+          ],
+          "label": "Table list entry",
+          "quote": "Every table on the page is listed with its name and its size in rows and columns"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            821,
+            509,
+            863,
+            922
+          ],
+          "label": "Share CSV button",
+          "quote": "saves a .csv file to Files or sends it to another app"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            786,
+            256,
+            833,
+            769
+          ],
+          "label": "Web Tables extension option",
+          "quote": "tap the page menu button in the address bar and choose Web Tables"
+        }
+      ],
+      "dropped": {
+        "count": 2,
+        "reasons": {
+          "quote not in listing": 1,
+          "duplicate": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 3390,
+      "promptTokenCount": 5526,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 645,
+      "thoughtsTokenCount": 0,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
   "6792765641": {
     "tour": {
       "appId": 6792765641,
@@ -225,6 +338,112 @@
       "carriedFrom": {
         "tourKey": "6792765641:1.3.2:8e6b72da6bbd",
         "version": "1.3.2",
+        "on": "2026-12-28"
+      }
+    }
+  },
+  "6811386431": {
+    "tour": {
+      "appId": 6811386431,
+      "name": "Clean Sheet PDF",
+      "version": "1.1",
+      "tourKey": "6811386431:1.1:e7b1e98fab0e",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/63/20/88/63208832-773d-94a6-46b6-f42f4aea40ff/04-privacy.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5b/a1/cc/5ba1cce8-88fa-0794-99bd-414e578cdffb/02-reader.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/41/bc/f541bcf3-743b-b51e-a691-9d6aada3c820/01-library.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c3/f0/55/c3f055c6-0784-d104-5e4f-10f42b5dbebb/03-redact.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "0bc0e9724c85fe26abec422e26cfdf35e7893d3be3e412fdc30a11fed4a687a6",
+        "baeb3b3e206c2137a77ebc5602324ecf3b2229cb1bf97bbf4871bbbf4a338443",
+        "785cd7b7c2efa545701a93a85aca07393e460cb98d85683c251f97370f900322",
+        "e84281c46aa1a875a1af43bcba87922dc757b4c67b5f8122adb2f865a2c57a06"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            164,
+            45,
+            381,
+            954
+          ],
+          "label": "Privacy settings",
+          "quote": "There is no networking code in this app"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            520,
+            45,
+            788,
+            954
+          ],
+          "label": "Redaction explanation",
+          "quote": "A redacted page becomes an image, so its text is no longer searchable or selectable"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            124,
+            0,
+            715,
+            1000
+          ],
+          "label": "PDF document view",
+          "quote": "Read PDFs, with smooth scrolling, pinch zoom and text selection"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            87,
+            691,
+            131,
+            954
+          ],
+          "label": "Save Copy button",
+          "quote": "Before it saves, the app re-reads its own output and refuses to hand you a document it cannot prove came out clean"
+        },
+        {
+          "shot": 3,
+          "box_2d": [
+            347,
+            78,
+            382,
+            570
+          ],
+          "label": "Redacted text lines",
+          "quote": "Redact — mark anything and it is removed, not covered"
+        }
+      ],
+      "dropped": {
+        "count": 3,
+        "reasons": {
+          "removed in review": 3
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 11900,
+      "promptTokenCount": 5417,
+      "imageTokens": 4312,
+      "candidatesTokenCount": 639,
+      "thoughtsTokenCount": 1794,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
+      "carriedFrom": {
+        "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
+        "version": "1.0.1",
         "on": "2026-12-28"
       }
     }
@@ -495,114 +714,107 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
-  "6846530737": {
+  "6782749406": {
     "tour": {
-      "appId": 6846530737,
-      "name": "Web Tables",
-      "version": "1.0",
-      "tourKey": "6846530737:1.0:9ba8a97c3e04",
+      "appId": 6782749406,
+      "name": "Tabwise: Bills & Invoices",
+      "version": "2.0",
+      "tourKey": "6782749406:2.0:1a60bd7c3563",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e9/d6/bd/e9d6bd01-b295-0086-84fe-fae859a3a6a5/03-show.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e6/e4/37/e6e43739-1abf-7acd-8127-ece10508dbc2/01-invoices.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/8f/84/e58f84c8-c35b-64fc-9a75-5bc94b7656db/02-copied.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0c/6a/25/0c6a25c2-008d-c738-f8c8-55a8414a1de1/02-dashboard.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/46/7f/df/467fdfb0-58a2-8ffb-a471-ce9fa44be864/01-tables.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/3d/82/543d8264-81f6-3461-198d-fbdb324be4d0/06-menu.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/1c/35/9e1c3512-bd9e-64f9-e0a9-fbc9a1ddd12a/03-settings.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
-        "f3e95961e997237f9c9cd0852978b6af40f6af999118bbb7eff5bfd3fa2d99b5",
-        "8cfa797923c18015081af0c88f030a7da5572a8457fc45089f35c724f270112e",
-        "2e44c04deed54ab54bb2a266161643682a5a59ef9474dc953900a45bab379e73",
-        "56ef0fa5beef3502eed90c5f69879817031db66cdeb139242040688e7bce02d7"
+        "1fc003876b4b87b3a3624b8f2e20588ddb87841a45eb0eb4e427df56a1a717a1",
+        "73a3cedcbfca3631a9033e1acbba0b72668aa0b95b98e0e0beeac4a57fec8446",
+        "3f1aeaca86a527bcbd4a7c21ae9aa36caa84f9c5dceee2c1a0bb5770df296290"
       ],
       "callouts": [
         {
           "shot": 0,
           "box_2d": [
-            274,
-            34,
-            683,
-            994
+            177,
+            44,
+            223,
+            956
           ],
-          "label": "Outlined table",
-          "quote": "scrolls to the table and outlines it, so you know you picked the right one"
+          "label": "Search bar",
+          "quote": "Search and filter by payee, status, note, or check number in an instant"
         },
         {
           "shot": 0,
           "box_2d": [
-            906,
-            222,
-            959,
-            782
+            254,
+            33,
+            339,
+            498
           ],
-          "label": "Safari address bar",
-          "quote": "tap the page menu button in the address bar and choose Web Tables"
+          "label": "Owed to you card",
+          "quote": "See your running totals: what you owe, what's owed to you, and your net position"
         },
         {
           "shot": 1,
           "box_2d": [
-            771,
-            77,
-            812,
-            922
+            191,
+            33,
+            340,
+            976
           ],
-          "label": "Copy for Spreadsheet button",
-          "quote": "puts the table on the clipboard as cells, for a spreadsheet, Notes or Mail"
+          "label": "Net position card",
+          "quote": "A dashboard with your net position, money received vs. paid out, and what's still outstanding"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            661,
+            33,
+            931,
+            976
+          ],
+          "label": "In vs Out chart",
+          "quote": "Clear charts of the last six months and your spending by category"
         },
         {
           "shot": 2,
           "box_2d": [
-            604,
-            55,
-            876,
-            950
+            362,
+            33,
+            439,
+            976
           ],
-          "label": "Table list entry",
-          "quote": "Every table on the page is listed with its name and its size in rows and columns"
+          "label": "Lock with Face ID toggle",
+          "quote": "Optional lock keeps your records private, with Face ID, Touch ID, your passcode, or your Mac password"
         },
         {
           "shot": 2,
           "box_2d": [
-            821,
-            509,
-            863,
-            922
+            607,
+            33,
+            752,
+            976
           ],
-          "label": "Share CSV button",
-          "quote": "saves a .csv file to Files or sends it to another app"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            786,
-            256,
-            833,
-            769
-          ],
-          "label": "Web Tables extension option",
-          "quote": "tap the page menu button in the address bar and choose Web Tables"
+          "label": "Prepare CSV export button",
+          "quote": "Export everything to a CSV file that opens cleanly in Excel, Numbers, or Google Sheets"
         }
       ],
       "dropped": {
-        "count": 2,
-        "reasons": {
-          "quote not in listing": 1,
-          "duplicate": 1
-        }
+        "count": 0,
+        "reasons": {}
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 3390,
-      "promptTokenCount": 5526,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 645,
+      "ms": 2319,
+      "promptTokenCount": 4729,
+      "imageTokens": 3234,
+      "candidatesTokenCount": 470,
       "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
@@ -852,209 +1064,6 @@
       "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
-  "6773937059": {
-    "tour": {
-      "appId": 6773937059,
-      "name": "LCD Classic Snake",
-      "version": "2.0",
-      "tourKey": "6773937059:2.0:7671efd51865",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/89/f2/ba/89f2ba39-99f5-85ad-9222-524fb3db7d97/01-play.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/d1/20/9ed120eb-e0f8-3540-645a-b65b3be2ec1d/02-leaderboard.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/cf/96/93/cf9693de-ea7b-cf1c-68f7-d6b14e360ccd/03-players.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "25ea2158a0a9aae4f192f7883386f39564ede64e7cb8ee9fd96cc4f25cb25b26",
-        "5f795705633d9c9d039851b553e9f22037f44d6a822ac0751c89fa089f554edc",
-        "825948536c551e56ee6354d3427a034d9195a8d062bbff9142af036b8d010ebe"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            387,
-            368,
-            430,
-            631
-          ],
-          "label": "Medium difficulty button",
-          "quote": "Medium: classic arcade speed, 20 points per food"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            469,
-            91,
-            487,
-            908
-          ],
-          "label": "Personal best display",
-          "quote": "Your personal best is on the Play screen before every game, and a new one is celebrated"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            207,
-            40,
-            415,
-            960
-          ],
-          "label": "High scores list",
-          "quote": "A top 10 for every mode and speed"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            156,
-            40,
-            208,
-            960
-          ],
-          "label": "Add player section",
-          "quote": "Add everyone who plays, and compete with the household, the office, or just yourself"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            221,
-            40,
-            661,
-            960
-          ],
-          "label": "Player stats list",
-          "quote": "Each player's games and total points are counted too"
-        }
-      ],
-      "dropped": {
-        "count": 1,
-        "reasons": {
-          "removed in review": 1
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 4876,
-      "promptTokenCount": 4476,
-      "imageTokens": 3234,
-      "candidatesTokenCount": 485,
-      "thoughtsTokenCount": 531,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
-  "6811386431": {
-    "tour": {
-      "appId": 6811386431,
-      "name": "Clean Sheet PDF",
-      "version": "1.1",
-      "tourKey": "6811386431:1.1:e7b1e98fab0e",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/63/20/88/63208832-773d-94a6-46b6-f42f4aea40ff/04-privacy.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5b/a1/cc/5ba1cce8-88fa-0794-99bd-414e578cdffb/02-reader.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f5/41/bc/f541bcf3-743b-b51e-a691-9d6aada3c820/01-library.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c3/f0/55/c3f055c6-0784-d104-5e4f-10f42b5dbebb/03-redact.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "0bc0e9724c85fe26abec422e26cfdf35e7893d3be3e412fdc30a11fed4a687a6",
-        "baeb3b3e206c2137a77ebc5602324ecf3b2229cb1bf97bbf4871bbbf4a338443",
-        "785cd7b7c2efa545701a93a85aca07393e460cb98d85683c251f97370f900322",
-        "e84281c46aa1a875a1af43bcba87922dc757b4c67b5f8122adb2f865a2c57a06"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            164,
-            45,
-            381,
-            954
-          ],
-          "label": "Privacy settings",
-          "quote": "There is no networking code in this app"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            520,
-            45,
-            788,
-            954
-          ],
-          "label": "Redaction explanation",
-          "quote": "A redacted page becomes an image, so its text is no longer searchable or selectable"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            124,
-            0,
-            715,
-            1000
-          ],
-          "label": "PDF document view",
-          "quote": "Read PDFs, with smooth scrolling, pinch zoom and text selection"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            87,
-            691,
-            131,
-            954
-          ],
-          "label": "Save Copy button",
-          "quote": "Before it saves, the app re-reads its own output and refuses to hand you a document it cannot prove came out clean"
-        },
-        {
-          "shot": 3,
-          "box_2d": [
-            347,
-            78,
-            382,
-            570
-          ],
-          "label": "Redacted text lines",
-          "quote": "Redact — mark anything and it is removed, not covered"
-        }
-      ],
-      "dropped": {
-        "count": 3,
-        "reasons": {
-          "removed in review": 3
-        }
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 11900,
-      "promptTokenCount": 5417,
-      "imageTokens": 4312,
-      "candidatesTokenCount": 639,
-      "thoughtsTokenCount": 1794,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH",
-      "carriedFrom": {
-        "tourKey": "6811386431:1.0.1:e7b1e98fab0e",
-        "version": "1.0.1",
-        "on": "2026-12-28"
-      }
     }
   },
   "6796511772": {
@@ -1403,112 +1412,6 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
-  "6782749406": {
-    "tour": {
-      "appId": 6782749406,
-      "name": "Tabwise: Bills & Invoices",
-      "version": "2.0",
-      "tourKey": "6782749406:2.0:1a60bd7c3563",
-      "shots": [
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e6/e4/37/e6e43739-1abf-7acd-8127-ece10508dbc2/01-invoices.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0c/6a/25/0c6a25c2-008d-c738-f8c8-55a8414a1de1/02-dashboard.png/600x1300bb.jpg"
-        },
-        {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/1c/35/9e1c3512-bd9e-64f9-e0a9-fbc9a1ddd12a/03-settings.png/600x1300bb.jpg"
-        }
-      ],
-      "shotDigests": [
-        "1fc003876b4b87b3a3624b8f2e20588ddb87841a45eb0eb4e427df56a1a717a1",
-        "73a3cedcbfca3631a9033e1acbba0b72668aa0b95b98e0e0beeac4a57fec8446",
-        "3f1aeaca86a527bcbd4a7c21ae9aa36caa84f9c5dceee2c1a0bb5770df296290"
-      ],
-      "callouts": [
-        {
-          "shot": 0,
-          "box_2d": [
-            177,
-            44,
-            223,
-            956
-          ],
-          "label": "Search bar",
-          "quote": "Search and filter by payee, status, note, or check number in an instant"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
-            254,
-            33,
-            339,
-            498
-          ],
-          "label": "Owed to you card",
-          "quote": "See your running totals: what you owe, what's owed to you, and your net position"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            191,
-            33,
-            340,
-            976
-          ],
-          "label": "Net position card",
-          "quote": "A dashboard with your net position, money received vs. paid out, and what's still outstanding"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            661,
-            33,
-            931,
-            976
-          ],
-          "label": "In vs Out chart",
-          "quote": "Clear charts of the last six months and your spending by category"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            362,
-            33,
-            439,
-            976
-          ],
-          "label": "Lock with Face ID toggle",
-          "quote": "Optional lock keeps your records private, with Face ID, Touch ID, your passcode, or your Mac password"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            607,
-            33,
-            752,
-            976
-          ],
-          "label": "Prepare CSV export button",
-          "quote": "Export everything to a CSV file that opens cleanly in Excel, Numbers, or Google Sheets"
-        }
-      ],
-      "dropped": {
-        "count": 0,
-        "reasons": {}
-      }
-    },
-    "receipt": {
-      "model": "gemini-3.5-flash",
-      "ms": 2319,
-      "promptTokenCount": 4729,
-      "imageTokens": 3234,
-      "candidatesTokenCount": 470,
-      "thoughtsTokenCount": 0,
-      "attempts": 1,
-      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
-    }
-  },
   "6776927520": {
     "tour": {
       "appId": 6776927520,
@@ -1744,6 +1647,103 @@
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
     }
   },
+  "6773937059": {
+    "tour": {
+      "appId": 6773937059,
+      "name": "LCD Classic Snake",
+      "version": "2.0",
+      "tourKey": "6773937059:2.0:7671efd51865",
+      "shots": [
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/89/f2/ba/89f2ba39-99f5-85ad-9222-524fb3db7d97/01-play.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/d1/20/9ed120eb-e0f8-3540-645a-b65b3be2ec1d/02-leaderboard.png/600x1300bb.jpg"
+        },
+        {
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/cf/96/93/cf9693de-ea7b-cf1c-68f7-d6b14e360ccd/03-players.png/600x1300bb.jpg"
+        }
+      ],
+      "shotDigests": [
+        "25ea2158a0a9aae4f192f7883386f39564ede64e7cb8ee9fd96cc4f25cb25b26",
+        "5f795705633d9c9d039851b553e9f22037f44d6a822ac0751c89fa089f554edc",
+        "825948536c551e56ee6354d3427a034d9195a8d062bbff9142af036b8d010ebe"
+      ],
+      "callouts": [
+        {
+          "shot": 0,
+          "box_2d": [
+            387,
+            368,
+            430,
+            631
+          ],
+          "label": "Medium difficulty button",
+          "quote": "Medium: classic arcade speed, 20 points per food"
+        },
+        {
+          "shot": 0,
+          "box_2d": [
+            469,
+            91,
+            487,
+            908
+          ],
+          "label": "Personal best display",
+          "quote": "Your personal best is on the Play screen before every game, and a new one is celebrated"
+        },
+        {
+          "shot": 1,
+          "box_2d": [
+            207,
+            40,
+            415,
+            960
+          ],
+          "label": "High scores list",
+          "quote": "A top 10 for every mode and speed"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            156,
+            40,
+            208,
+            960
+          ],
+          "label": "Add player section",
+          "quote": "Add everyone who plays, and compete with the household, the office, or just yourself"
+        },
+        {
+          "shot": 2,
+          "box_2d": [
+            221,
+            40,
+            661,
+            960
+          ],
+          "label": "Player stats list",
+          "quote": "Each player's games and total points are counted too"
+        }
+      ],
+      "dropped": {
+        "count": 1,
+        "reasons": {
+          "removed in review": 1
+        }
+      }
+    },
+    "receipt": {
+      "model": "gemini-3.5-flash",
+      "ms": 4876,
+      "promptTokenCount": 4476,
+      "imageTokens": 3234,
+      "candidatesTokenCount": 485,
+      "thoughtsTokenCount": 531,
+      "attempts": 1,
+      "mediaResolution": "MEDIA_RESOLUTION_HIGH"
+    }
+  },
   "6801322941": {
     "tour": {
       "appId": 6801322941,
@@ -1850,20 +1850,20 @@
     "tour": {
       "appId": 6812832108,
       "name": "Stderr",
-      "version": "1.0.1",
-      "tourKey": "6812832108:1.0.1:a48fb347a511",
+      "version": "2.0",
+      "tourKey": "6812832108:2.0:36599a072436",
       "shots": [
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fa/9e/cf/fa9ecff0-4b07-4801-52b4-414c19211bf0/04-search.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/77/31/d7/7731d750-e47d-2a11-c166-abf0ac01cdff/04-search.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c3/09/25/c3092558-45db-f634-f430-9200367c9cec/03-refused.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/94/67/e4/9467e467-3345-742f-eb8b-5315dc4b38e9/03-refused.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/4d/ba/5f/4dba5f6e-1aa9-9443-f592-ca9d34b10899/01-wall.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/7c/bb/b8/7cbbb8a6-90c6-49b7-0712-da82b5978d36/01-wall.png/600x1300bb.jpg"
         },
         {
-          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/52/ef/51/52ef51fb-2e8d-0abf-cdcf-828bb5c6852f/02-trap.png/600x1300bb.jpg"
+          "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e1/16/60/e1166081-a04d-bd8c-a4e6-99159f3f02de/02-trap.png/600x1300bb.jpg"
         }
       ],
       "shotDigests": [
@@ -1876,105 +1876,62 @@
         {
           "shot": 0,
           "box_2d": [
-            183,
-            26,
-            308,
-            490
-          ],
-          "label": "Error entry card",
-          "quote": "Each entry is a short Java or Python program, the output it actually produced when it was run, and the belief that makes people write it that way in the first place"
-        },
-        {
-          "shot": 0,
-          "box_2d": [
             920,
             64,
-            971,
+            972,
             936
           ],
-          "label": "Search bar",
-          "quote": "Paste the error exactly as your terminal printed it; search runs over the captured output itself, not over lesson titles"
+          "label": "Search Bar",
+          "quote": "Paste the error, or scan it"
         },
         {
           "shot": 1,
           "box_2d": [
-            129,
-            330,
+            130,
+            329,
             164,
-            690
+            691
           ],
-          "label": "Refused to run category",
-          "quote": "Entries are grouped by what happened to you — it refused to run, or it ran and lied — rather than by chapter"
-        },
-        {
-          "shot": 1,
-          "box_2d": [
-            920,
-            64,
-            971,
-            936
-          ],
-          "label": "Paste error search bar",
-          "quote": "You arrive with something you have just seen — a compiler message, an exception, a value that is not what you expected — and you find it"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            129,
-            26,
-            164,
-            313
-          ],
-          "label": "Everything category",
-          "quote": "Stderr is a catalogue of both kinds"
-        },
-        {
-          "shot": 2,
-          "box_2d": [
-            183,
-            26,
-            308,
-            490
-          ],
-          "label": "Java error card",
-          "quote": "It covers Java and Python today, on iPhone, iPad and Mac"
+          "label": "Refused to run filter",
+          "quote": "20 that refused to run, and 160 that ran and exited zero, many of them with an output that surprises people"
         },
         {
           "shot": 3,
           "box_2d": [
             159,
             38,
-            206,
-            964
+            207,
+            962
           ],
-          "label": "Actual output",
-          "quote": "The entry opens on the output, because the output is the reason you came"
+          "label": "It Printed Output",
+          "quote": "Each shows what it printed, the program that printed it and what actually happens, and 92 also say why you expected otherwise"
         },
         {
           "shot": 3,
           "box_2d": [
             245,
             38,
-            479,
-            964
+            478,
+            962
           ],
-          "label": "Source code",
-          "quote": "Underneath it is the program that produced it, then the beliefs that make the wrong answer look right — \"you divided the way a calculator would\" — then what actually happens and why"
+          "label": "Source Code Block",
+          "quote": "Every program in the app was run on real Python, Java and Node.js installations before the app shipped, and every output you see comes from those runs rather than from memory"
         }
       ],
       "dropped": {
-        "count": 1,
+        "count": 5,
         "reasons": {
-          "duplicate": 1
+          "duplicate": 1,
+          "removed in review": 4
         }
       }
     },
     "receipt": {
       "model": "gemini-3.5-flash",
-      "ms": 3815,
-      "promptTokenCount": 5348,
+      "ms": 3519,
+      "promptTokenCount": 5613,
       "imageTokens": 4312,
-      "candidatesTokenCount": 752,
+      "candidatesTokenCount": 764,
       "thoughtsTokenCount": 0,
       "attempts": 1,
       "mediaResolution": "MEDIA_RESOLUTION_HIGH"
