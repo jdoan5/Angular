@@ -41,6 +41,15 @@ const APP_TS = new URL('../src/app/app.ts', import.meta.url);
 // again from Nov 6 to Dec 2).
 export const RADAR_MAX_AGE_DAYS = 3;
 
+// A fresh snapshot can still hold old reviews: the refresh only exports the
+// gold tables, so it goes on passing after the job that fills them stops
+// (exported Dec 29 2026, newest review Dec 13). This is the most whole days
+// an export may trail its newest review. In the 39 exports from Aug 23 to
+// Dec 29 2026 the gap was 1 or 2 while the job ran, and 3 or more only after
+// it had stopped; 4 lets one missed run pass.
+export const RADAR_MAX_REVIEW_GAP_DAYS = 4;
+const RADAR_DAY_MS = 86_400_000;
+
 /** Report order, and the headings the report and the issue use. */
 export const AREAS = Object.freeze({
   catalog: 'App Store catalog',
@@ -274,14 +283,43 @@ export function checkGuessWords(apps) {
 
 // ---------------------------------------------------------------- (f) radar
 
-/** `source` is radar.mjs's sourceOf() for the published snapshot. The item
- *  names the day it stopped, not its age: the age grows daily, and the
- *  issue's list must change only when the lab does (the exact age is in the
- *  report's summary line). */
+/** How far ingestion had reached when the snapshot was exported, from the
+ *  newest review of any tracked app: one app can go weeks without a review,
+ *  but Duolingo, the high-volume control, gets them daily. Measured to the
+ *  export, not to now, so a late refresh is not counted twice. A snapshot
+ *  with no review date at all throws: that is unreadable, not up to date. */
+export function reviewReach(snapshot) {
+  const newest = Math.max(...snapshot.overview.map((o) => Date.parse(o?.newest_review_at)).filter(Number.isFinite));
+  if (!Number.isFinite(newest)) throw new Error('no tracked app has a newest_review_at');
+  return {
+    newest_review: new Date(newest).toISOString().slice(0, 10),
+    review_gap_days: Math.max(0, Math.floor((Date.parse(snapshot.generated_at) - newest) / RADAR_DAY_MS)),
+  };
+}
+
+/** The published snapshot's age and reach: sourceOf() plus reviewReach(). */
+export async function loadRadarStatus() {
+  const { snapshot, fetchError } = await loadSnapshot();
+  // Only a long-lived process holds an old copy; this one never should.
+  if (fetchError) throw new Error('the snapshot refresh failed');
+  return { ...sourceOf(snapshot), ...reviewReach(snapshot) };
+}
+
+/** `source` is loadRadarStatus() for the published snapshot. An item names
+ *  the day things stopped, not an age: the age grows daily, and the issue's
+ *  list must change only when the lab does (the exact age is in the report's
+ *  summary line). One item at most: a stopped snapshot's fix already runs
+ *  the job, and its reach says nothing new until it is refreshed. */
 export function checkRadar(source) {
-  if (!(source.age_days >= RADAR_MAX_AGE_DAYS)) return [];
-  return [finding('radar', null, `the published snapshot stopped at ${token(source.as_of)} (${RADAR_MAX_AGE_DAYS}+ days old)`,
-    'sign in to Databricks, run the review-radar-daily job, then run the gold-snapshot workflow')];
+  if (source.age_days >= RADAR_MAX_AGE_DAYS) {
+    return [finding('radar', null, `the published snapshot stopped at ${token(source.as_of)} (${RADAR_MAX_AGE_DAYS}+ days old)`,
+      'sign in to Databricks, run the review-radar-daily job, then run the gold-snapshot workflow')];
+  }
+  if (source.review_gap_days >= RADAR_MAX_REVIEW_GAP_DAYS) {
+    return [finding('radar', null, `the snapshot still refreshes, but its newest review is from ${token(source.newest_review)} (${RADAR_MAX_REVIEW_GAP_DAYS}+ days behind): ingestion has stopped`,
+      'in Databricks, see why the review-radar-daily job stopped, run it, then run the gold-snapshot workflow')];
+  }
+  return [];
 }
 
 // ---------------------------------------------------------------- stamps file
@@ -379,12 +417,7 @@ const DEFAULT_DEPS = {
   tourApp,
   carryForward,
   readStarters: () => tourStarterIds(readFileSync(APP_TS, 'utf8')),
-  loadRadar: async () => {
-    const { snapshot, fetchError } = await loadSnapshot();
-    // Only a long-lived process holds an old copy; this one never should.
-    if (fetchError) throw new Error('the snapshot refresh failed');
-    return sourceOf(snapshot);
-  },
+  loadRadar: loadRadarStatus,
   checkDeploys: () => checkDeploys(),
   now: () => new Date(),
 };
@@ -478,6 +511,7 @@ export async function runWatch(deps = {}) {
     const radar = await d.loadRadar();
     summary.radarAsOf = radar.as_of;
     summary.radarAgeDays = radar.age_days;
+    summary.radarNewestReview = radar.newest_review;
     findings.push(...checkRadar(radar));
   } catch (err) {
     fail('radar', `Review Radar snapshot unreadable: ${errorText(err)}`);
@@ -521,7 +555,7 @@ export function formatReport(report, { exitCodes = true } = {}) {
     s.tour !== undefined ? `${s.tour} in the Screenshot Tour (${s.reviewedTours} reviewed)` : null,
     `${s.notes} appNotes`,
     s.stamps !== undefined ? `${s.stamps} stamps` : null,
-    s.radarAsOf ? `Review Radar as of ${s.radarAsOf} (${s.radarAgeDays} days old)` : null,
+    s.radarAsOf ? `Review Radar as of ${s.radarAsOf} (${s.radarAgeDays} days old${s.radarNewestReview ? `, newest review ${s.radarNewestReview}` : ''})` : null,
     s.deploys ? `deploys: ${Object.entries(s.deploys).map(([k, v]) => `${k} ${v}`).join(', ')}` : null,
   ].filter(Boolean);
   const lines = [`Catalog Watch ${report.date}: ${facts.join(', ')}`];

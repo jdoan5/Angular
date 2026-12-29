@@ -500,7 +500,9 @@ key and GET requests only (`agent-core/catalog-watch.mjs`):
   title gets a decision.
 - **Review Radar:** a published snapshot 3 or more days old means the
   Databricks workspace is asleep: sign in, run review-radar-daily, then the
-  gold-snapshot workflow.
+  gold-snapshot workflow. A fresh snapshot whose newest review is 4 or more
+  days older than the export means only the job stopped: the refresh goes on
+  exporting the same reviews under a new date, as it did on Dec 29, 2026.
 - **Deploys:** each backend's `GET /api/agent` says which commit it runs (see
   Deploy), and GitHub's compare API says which files changed on main since.
   Only files that backend serves count (`agent-core/catalog-deploys.mjs`).

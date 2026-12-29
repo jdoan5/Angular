@@ -13,14 +13,15 @@ import { basename, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
-  descStamp, runWatch, exitCodeFor, formatReport, stampApps, readStamps, tourStarterIds, checkRadar, stillJohns,
-  RADAR_MAX_AGE_DAYS, STAMPS_FILE,
+  descStamp, runWatch, exitCodeFor, formatReport, stampApps, readStamps, tourStarterIds, checkRadar, reviewReach, loadRadarStatus, stillJohns,
+  RADAR_MAX_AGE_DAYS, RADAR_MAX_REVIEW_GAP_DAYS, STAMPS_FILE,
 } from './catalog-watch.mjs';
 import { syncIssue, issueBody, escapeMarkdown, LABEL, ISSUE_TITLE, MAX_ITEMS } from './catalog-issue.mjs';
 import {
   checkDeploys, servedByCloudRun, servedByVercel, BACKENDS, NOT_SERVED, CLOUD_RUN_REDEPLOY, COMPARE_FILE_CAP,
 } from './catalog-deploys.mjs';
 import { GENERIC_WORDS, NAME_WORDS, titleNameWords, matchGuess } from './game.mjs';
+import { _setFetcherForTests as _setRadarFetcherForTests, _resetCacheForTests as _resetRadarForTests } from './radar.mjs';
 import {
   listTourApps, tourApp, carryForward, selectShots, tourKey, imageDigest,
   _setCatalogForTests, _setSnapshotForTests, _setFetcherForTests, _resetForTests,
@@ -106,7 +107,7 @@ const fakeShots = async (url) => new Response(jpeg(pictureOf(url)), { status: 20
 
 /** runWatch over a fixture: the real tour code (listTourApps, tourApp,
  *  carryForward) on the fixture catalog, screenshots from fakeShots. */
-function watch({ apps = BASE, notes = NOTES, stamps, snapshot, starters = [TOEHOLD], radar = { as_of: '2026-12-01', age_days: 1 }, ...over } = {}) {
+function watch({ apps = BASE, notes = NOTES, stamps, snapshot, starters = [TOEHOLD], radar = { as_of: '2026-12-01', age_days: 1, newest_review: '2026-11-30', review_gap_days: 1 }, ...over } = {}) {
   _setCatalogForTests(async () => apps);
   _setSnapshotForTests(snapshot ?? Object.fromEntries(apps.map((a) => [a.trackId, reviewedTour(a)])));
   _setFetcherForTests(fakeShots);
@@ -150,7 +151,7 @@ test('a catalog the lab is up to date with is clean (exit 0), Offside Eye hidden
   assert.match(hidden.item, /hidden \(HIDDEN_APPS/);
   assert.equal(r.date, '2026-12-02');
   assert.deepEqual(r.summary, {
-    apps: 4, notes: 4, stamps: 4, tour: 3, reviewedTours: 3, radarAsOf: '2026-12-01', radarAgeDays: 1,
+    apps: 4, notes: 4, stamps: 4, tour: 3, reviewedTours: 3, radarAsOf: '2026-12-01', radarAgeDays: 1, radarNewestReview: '2026-11-30',
     deploys: { Vercel: 'c0ffee0', 'Cloud Run': 'c0ffee0', main: 'c0ffee0' },
   });
 });
@@ -485,6 +486,64 @@ test(`a Review Radar snapshot ${RADAR_MAX_AGE_DAYS}+ days old is drift with the 
   assert.match(down.errors[0].item, /Review Radar snapshot unreadable/);
 });
 
+// The rows of a gold snapshot these checks read, newest review per app.
+const gold = (generated_at, ...newest) => ({
+  generated_at, rating_by_version: [], weekly_velocity: [],
+  overview: newest.map((newest_review_at, i) => ({ app_name: `app ${i}`, newest_review_at })),
+});
+
+test('reviewReach: the newest review of any app, in whole days before the export', () => {
+  // Dec 29 2026: refreshed that day, 16 days after the last review it holds.
+  assert.deepEqual(
+    reviewReach(gold('2026-12-29T14:28:39Z', '2026-11-09T17:44:34.000Z', '2026-12-13T03:24:49.000Z', '2026-12-06T06:46:13.000Z')),
+    { newest_review: '2026-12-13', review_gap_days: 16 },
+  );
+  // Dec 12 2026, the widest gap seen while the job was running.
+  assert.equal(reviewReach(gold('2026-12-12T06:40:00Z', '2026-12-09T17:37:00.000Z')).review_gap_days, 2);
+  assert.equal(reviewReach(gold('2026-12-12T06:40:00Z', '2026-12-12T09:00:00.000Z')).review_gap_days, 0, 'never negative');
+  assert.equal(reviewReach(gold('2026-12-12T06:40:00Z', null, 'soon', '2026-12-11T00:00:00.000Z')).newest_review, '2026-12-11');
+  for (const none of [gold('2026-12-12T06:40:00Z'), gold('2026-12-12T06:40:00Z', null, undefined, 'soon')]) {
+    assert.throws(() => reviewReach(none), /no tracked app has a newest_review_at/);
+  }
+});
+
+test(`a fresh snapshot whose newest review is ${RADAR_MAX_REVIEW_GAP_DAYS}+ days behind is drift: the job stopped, not the refresh`, async () => {
+  const fresh = (review_gap_days, over = {}) => ({ as_of: '2026-12-29', age_days: 0, newest_review: '2026-12-13', review_gap_days, ...over });
+  assert.deepEqual(checkRadar(fresh(RADAR_MAX_REVIEW_GAP_DAYS - 1)), []);
+  assert.equal(checkRadar(fresh(RADAR_MAX_REVIEW_GAP_DAYS))[0].severity, 'drift');
+  const r = await watch({ radar: fresh(16) });
+  assert.equal(r.status, 'drift');
+  assert.equal(exitCodeFor(r), 1);
+  const [f, ...more] = about(r, 'radar');
+  assert.deepEqual(more, []);
+  assert.equal(f.item, 'the snapshot still refreshes, but its newest review is from 2026-12-13 (4+ days behind): ingestion has stopped');
+  assert.match(f.fix, /see why the review-radar-daily job stopped, run it, then run the gold-snapshot workflow/);
+  assert.match(formatReport(r), /Review Radar as of 2026-12-29 \(0 days old, newest review 2026-12-13\)/);
+  // Tomorrow's refresh is a day further behind and the same item.
+  assert.deepEqual(checkRadar(fresh(17, { as_of: '2026-12-30' })), [f]);
+  // A snapshot that stopped too is one item, the refresh's: its fix runs the job.
+  const both = checkRadar(fresh(16, { age_days: RADAR_MAX_AGE_DAYS }));
+  assert.equal(both.length, 1);
+  assert.match(both[0].item, /^the published snapshot stopped at/);
+});
+
+test('loadRadarStatus: reads the published snapshot; one with no review date is an error, not clean', async (t) => {
+  t.after(() => { _setRadarFetcherForTests(); _resetRadarForTests(); });
+  const publish = (snapshot) => { _resetRadarForTests(); _setRadarFetcherForTests(async () => snapshot); };
+  const exported = new Date().toISOString();
+  publish(gold(exported, '2026-01-02T03:04:05.000Z'));
+  const stopped = await watch({ loadRadar: loadRadarStatus });
+  assert.equal(stopped.summary.radarNewestReview, '2026-01-02');
+  assert.equal(stopped.summary.radarAgeDays, 0);
+  assert.match(about(stopped, 'radar')[0].item, /its newest review is from 2026-01-02/);
+  publish(gold(exported, exported));
+  assert.equal((await watch({ loadRadar: loadRadarStatus })).status, 'clean');
+  publish(gold(exported));
+  const blank = await watch({ loadRadar: loadRadarStatus });
+  assert.equal(blank.status, 'error');
+  assert.match(blank.errors[0].item, /Review Radar snapshot unreadable: no tracked app has a newest_review_at/);
+});
+
 // ------------------------------------------------------------------ outages
 
 test('a catalog lookup failure is exit 2 with no catalog findings: never drift, never clean', async () => {
@@ -723,6 +782,16 @@ test('sync: a Review Radar snapshot that stays stopped does not rewrite the issu
     assert.equal((await sync(await day(26))).action, 'created');
     assert.equal((await sync(await day(27), { date: '2026-12-03' })).action, 'unchanged');
     assert.equal((await sync(await day(28), { date: '2026-12-04' })).action, 'unchanged');
+    assert.deepEqual(writes(gh).map((q) => q.method), ['POST']);
+  });
+});
+
+test('sync: reviews that stay stopped under a daily refresh do not rewrite the issue either', async (t) => {
+  await withGitHub(t, { labels: [LABEL] }, async (gh, sync) => {
+    const day = (n) => watch({ radar: { as_of: `2026-12-${28 + n}`, age_days: 0, newest_review: '2026-12-13', review_gap_days: 15 + n } });
+    assert.equal((await sync(await day(0))).action, 'created');
+    assert.equal((await sync(await day(1), { date: '2026-12-03' })).action, 'unchanged');
+    assert.equal((await sync(await day(2), { date: '2026-12-04' })).action, 'unchanged');
     assert.deepEqual(writes(gh).map((q) => q.method), ['POST']);
   });
 });
